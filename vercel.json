@@ -1,6 +1,14 @@
 {
   "outputDirectory": "public",
   "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/:path((?!api(?:/|$)).*)",
+      "has": [{ "type": "host", "value": "tikasshop-teste-mobile.vercel.app" }],
+      "destination": "https://ofertashop-kitmalas.vercel.app/:path",
+      "permanent": true
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/pedidos",
