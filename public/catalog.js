@@ -7,49 +7,49 @@ const catalog = {
     {
       "name": "Verde",
       "images": [
-        "assets/canada-verde.webp"
+        "assets/canada-verde.jpg"
       ]
     },
     {
       "name": "Branco",
       "images": [
-        "assets/canada-branco.webp"
+        "assets/canada-branco.jpg"
       ]
     },
     {
       "name": "Azul Claro",
       "images": [
-        "assets/canada-azul-claro.webp"
+        "assets/canada-azul-claro.jpg"
       ]
     },
     {
       "name": "Grafite",
       "images": [
-        "assets/canada-grafite.webp"
+        "assets/canada-grafite.jpg"
       ]
     },
     {
       "name": "Rose",
       "images": [
-        "assets/canada-rose.webp"
+        "assets/canada-rose.jpg"
       ]
     },
     {
       "name": "Azul Escuro",
       "images": [
-        "assets/canada-azul-escuro.webp"
+        "assets/canada-azul-escuro.jpg"
       ]
     },
     {
       "name": "Preto",
       "images": [
-        "assets/canada-preto.webp"
+        "assets/canada-preto.jpg"
       ]
     },
     {
       "name": "Vermelho",
       "images": [
-        "assets/canada-vermelho.webp"
+        "assets/canada-vermelho.jpg"
       ]
     }
   ],

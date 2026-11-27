@@ -110,7 +110,9 @@ function updateColors() {
     if (overlay.contains(button)) button.classList.toggle('font-bold', active);
   }
   if (one('[data-testid="sheet-add-to-cart"]', overlay)) {
-    one('img', overlay).src = variant.images[0];
+    const preview = one('.selection-heading img', overlay);
+    preview.src = variant.images[0];
+    preview.alt = catalog.title + ' — ' + variant.name;
     one('[data-selected-label]', overlay).textContent = selectedColor === null ? 'Selecione uma cor' : variant.name;
     for (const button of all('.selection-actions button', overlay)) button.disabled = selectedColor === null;
   }
@@ -290,11 +292,20 @@ document.addEventListener('click', async event => {
       break;
     case 'select': case 'buy': openSelection(); break;
     case 'close': closeDialog(); break;
-    case 'color': selectColor(index,!overlay.contains(button)); break;
+    case 'color':
+      selectColor(index,!overlay.contains(button));
+      history.replaceState({...history.state, luggageColor:index}, '');
+      break;
     case 'increase': setQuantity(quantity + 1); break;
     case 'decrease': setQuantity(quantity - 1); break;
     case 'confirm': case 'confirm-buy': finishSelection(button.dataset.action === 'confirm-buy'); break;
-    case 'zoom': one('img',showTemplate('zoom')).src = one('img',button).src; break;
+    case 'zoom': {
+      const photo = one('img',button);
+      const zoom = one('img',showTemplate('zoom'));
+      zoom.src = photo.src;
+      zoom.alt = photo.alt;
+      break;
+    }
     case 'video': openVideo(index); break;
     case 'description': toggleDescription(button); break;
     case 'accordion': toggleAccordion(button); break;
@@ -331,4 +342,9 @@ window.addEventListener('storage',event => {
 });
 updateBadge();
 
-window.addEventListener('pageshow', () => { cart = readCart(); updateBadge(); });
+window.addEventListener('pageshow', () => {
+  const color = history.state?.luggageColor;
+  if (Number.isInteger(color) && catalog.variants[color]) selectColor(color,false);
+  cart = readCart();
+  updateBadge();
+});
