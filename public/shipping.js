@@ -1,0 +1,19 @@
+const shippingMethods = [
+  {name: 'JadLog', days: 2, cents: 2550},
+  {name: 'Sedex-Express', days: 4, cents: 1750},
+  {name: 'Correio', days: 7, cents: 0}
+];
+const standardShipping = shippingMethods[2];
+
+function deliveryEstimate(method) {
+  const delivery = new Date();
+  delivery.setHours(12, 0, 0, 0);
+  let remaining = method.days;
+  while (remaining > 0) {
+    delivery.setDate(delivery.getDate() + 1);
+    const weekday = delivery.getDay();
+    if (weekday !== 0 && weekday !== 6) remaining--;
+  }
+  const date = delivery.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
+  return 'Receba até ' + date;
+}

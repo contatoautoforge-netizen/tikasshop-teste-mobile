@@ -2,8 +2,6 @@ const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const valueNode = (name, root = document) => $('[data-value="' + name + '"]',root);
 const brl = cents => (cents / 100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-const shippingRates = [2550,1750,0];
-const shippingEstimates = ['Chega em até 2 dias úteis, com JadLog','Chega em até 4 dias úteis, com Sedex-Express','Chega em 3 a 7 dias úteis, com envio padrão'];
 const params = new URLSearchParams(location.search);
 if (!params.get('draft')) {
   const url = new URL(location.href);
@@ -65,10 +63,20 @@ function totals() {
     subtotal += Math.round(products[id].price * 100) * quantity;
     original += Math.round(products[id].was * 100) * quantity;
   }
-  const shipping = count ? shippingRates[draft.shipping] : 0;
+  const shipping = count ? shippingMethods[draft.shipping].cents : 0;
   return {count,original,shipping,discount:original-subtotal,total:subtotal+shipping};
 }
 function textAt(name,text,root=document) { valueNode(name,root).textContent = text; }
+
+function updateCheckoutEstimates() {
+  const estimates = shippingMethods.map(deliveryEstimate);
+  for (const button of $$('[data-action="shipping"]')) {
+    textAt('delivery-date', estimates[Number(button.dataset.index)], button);
+  }
+  for (const label of $$('#items [data-value="delivery-date"]')) {
+    label.textContent = estimates[draft.shipping] + ' · ' + shippingMethods[draft.shipping].name;
+  }
+}
 
 function render() {
   const lines = $('#items');
@@ -85,9 +93,9 @@ function render() {
     textAt('was',brl(Math.round(item.was*100)),row);
     textAt('percent',Math.round(100*(1-item.price/item.was))+'%OFF',row);
     textAt('quantity',qty,row);
-    row.lastElementChild.querySelector('span').textContent = shippingEstimates[draft.shipping];
     lines.append(row);
   }
+  updateCheckoutEstimates();
   const {count,original,shipping,discount,total} = totals();
   if (!count) {
     const empty = document.createElement('p');
@@ -343,6 +351,10 @@ document.addEventListener('click',event=>{
 $('#pix').addEventListener('change',()=>{draft.card=false;save();render();});
 window.addEventListener('storage',event=>{
   if(!direct && event.key===storageKey){draft.items=readCart();render();}
+});
+window.addEventListener('pageshow', updateCheckoutEstimates);
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) updateCheckoutEstimates();
 });
 save();render();
 if (draft.receipt) showDone(draft.receipt);

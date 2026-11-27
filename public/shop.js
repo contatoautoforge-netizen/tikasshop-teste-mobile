@@ -16,16 +16,7 @@ let cart = readCart();
 one('#purchase-price').textContent = money.format(catalog.price);
 
 function updateDeliveryEstimate() {
-  const delivery = new Date();
-  delivery.setHours(12, 0, 0, 0);
-  let remaining = 7;
-  while (remaining > 0) {
-    delivery.setDate(delivery.getDate() + 1);
-    const weekday = delivery.getDay();
-    if (weekday !== 0 && weekday !== 6) remaining--;
-  }
-  const date = delivery.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
-  one('#delivery-estimate').textContent = 'Receba até ' + date;
+  one('#delivery-estimate').textContent = deliveryEstimate(standardShipping);
 }
 
 updateDeliveryEstimate();
