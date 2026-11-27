@@ -1,7 +1,6 @@
 const one = (selector, root = document) => root.querySelector(selector);
 const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 const overlay = one('#overlay');
-const couponPicker = one('#coupon-picker');
 const gallery = one('#gallery');
 const slide = gallery.firstElementChild.cloneNode(true);
 const money = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
@@ -17,39 +16,13 @@ function renderCoupon() {
   const base = Math.round(catalog.price * 100);
   const discount = couponDiscount(base, active);
   const price = (base - discount) / 100;
-  one('#monthly-price').textContent = money.format(price / 12);
-  one('#installment-total').textContent = money.format(price);
+  one('#pix-price').textContent = money.format(price);
   one('#purchase-price').textContent = money.format(price) + (discount ? ' com cupom' : '');
   one('#coupon-label').textContent = active ? 'Cupom aplicado' : 'Desconto de R$ 80';
-  const shippingActive = shippingCouponIsActive();
-  for (const button of all('.offer-claim')) {
-    const shipping = button.dataset.action === 'shipping-coupon';
-    const claimed = shipping ? shippingActive : active;
-    button.textContent = claimed ? 'Resgatado' : 'Resgatar';
-    button.setAttribute('aria-label', (claimed ? 'Cupom resgatado' : 'Resgatar cupom') + (shipping ? ' de envio' : ' de produto'));
-    button.setAttribute('aria-pressed', String(claimed));
-  }
+  renderCouponControls();
 }
 renderCoupon();
 window.addEventListener('pageshow', renderCoupon);
-
-function openCouponPicker() {
-  const tickets = all('#offer-strip .offer-ticket').map(ticket => {
-    const copy = ticket.cloneNode(true);
-    one('.offer-claim',copy).removeAttribute('id');
-    return copy;
-  });
-  one('.picker-tickets',couponPicker).replaceChildren(...tickets);
-  couponPicker.showModal();
-  document.body.style.overflow = 'hidden';
-}
-couponPicker.addEventListener('close', () => {
-  one('.picker-tickets',couponPicker).replaceChildren();
-  document.body.style.overflow = overlay.firstChild ? 'hidden' : '';
-});
-couponPicker.addEventListener('click', event => {
-  if (event.target === couponPicker) couponPicker.close();
-});
 
 function updateDeliveryEstimate() {
   const format = new Intl.DateTimeFormat('pt-BR', {weekday:'short', day:'numeric', month:'short'});
@@ -203,6 +176,28 @@ function finishSelection(buy) {
   notify('Produto adicionado! Clique no carrinho para finalizar sua compra', true);
 }
 
+function renderCartDiscounts(summary) {
+  const subtotalCents = Number(summary.dataset.subtotal);
+  const discount = couponDiscount(subtotalCents, couponIsActive());
+  summary.dataset.total = money.format((subtotalCents-discount) / 100);
+  summary.replaceChildren();
+  if (couponIsActive()) {
+    const couponRow = element('div','mt-2 flex justify-between text-sm text-brand');
+    couponRow.append(element('span','','Cupom aplicado'),element('span','',discount ? '−'+money.format(discount / 100) : ''));
+    const totalRow = element('div','mt-2 flex justify-between font-bold');
+    totalRow.append(element('span','','Total dos produtos'),element('strong','',money.format((subtotalCents - discount) / 100)));
+    summary.append(couponRow,totalRow);
+  }
+  if (shippingCouponIsActive()) {
+    const rates = shippingMethods.map(method => {
+      const fee = method.cents - shippingCouponDiscount(subtotalCents,method.cents,true);
+      return method.name + (fee ? ' ' + money.format(fee / 100) : ' grátis');
+    });
+    summary.append(element('p','mt-2 text-sm font-bold','Frete com cupom'),
+      element('p','text-xs text-muted-foreground',rates.join(' · ')));
+  }
+}
+
 function openCart() {
   one('#notice').replaceChildren();
   const root = one('#template-protection').content.firstElementChild.cloneNode(true);
@@ -238,25 +233,15 @@ function openCart() {
     const subtotal = element('div','mt-4 flex items-center justify-between border-t border-border pt-3');
     subtotal.append(element('span','text-sm','Subtotal'),element('strong','text-base font-bold',money.format(subtotalCents / 100)));
     panel.append(list,subtotal);
-    if (couponIsActive()) {
-      const discount = couponDiscount(subtotalCents, true);
-      const couponRow = element('div','mt-2 flex justify-between text-sm text-brand');
-      couponRow.append(element('span','','Cupom aplicado'),element('span','',discount ? '−'+money.format(discount / 100) : ''));
-      const totalRow = element('div','mt-2 flex justify-between font-bold');
-      totalRow.append(element('span','','Total dos produtos'),element('strong','',money.format((subtotalCents - discount) / 100)));
-      panel.append(couponRow,totalRow);
-    }
-    if (shippingCouponIsActive()) {
-      const rates = shippingMethods.map(method => {
-        const fee = method.cents - shippingCouponDiscount(subtotalCents,method.cents,true);
-        return method.name + (fee ? ' ' + money.format(fee / 100) : ' grátis');
-      });
-      panel.append(element('p','mt-2 text-sm font-bold','Frete com cupom'),
-        element('p','text-xs text-muted-foreground',rates.join(' · ')));
-    }
+    const summary = element('div','');
+    summary.id = 'cart-discounts';
+    summary.dataset.subtotal = subtotalCents;
+    panel.append(createCouponLabel(),summary);
+    renderCartDiscounts(summary);
     panel.append(control('checkout','mt-3 block w-full rounded-full bg-brand py-3 text-center text-sm font-bold text-brand-foreground','Finalizar compra'));
   }
   openDialog(root);
+  renderCouponControls();
 }
 
 function openVideo(index) {
@@ -304,24 +289,28 @@ document.addEventListener('click', async event => {
   event.preventDefault();
   const index = Number(button.dataset.index);
   switch (button.dataset.action) {
-    case 'choose-coupon': openCouponPicker(); break;
-    case 'close-offers': couponPicker.close(); break;
+    case 'choose-coupon': {
+      const summary = one('#cart-discounts',overlay);
+      openCouponPicker(summary ? 'Total dos produtos: ' + summary.dataset.total : '');
+      break;
+    }
     case 'next-offer': {
       const strip = one('#offer-strip');
       strip.scrollTo({left:strip.scrollLeft < (strip.scrollWidth - strip.clientWidth) / 2 ? strip.scrollWidth : 0, behavior:'smooth'});
       break;
     }
-    case 'shipping-coupon':
-      sessionStorage.setItem(shippingCouponKey, shippingCoupon);
+    case 'shipping-coupon': case 'coupon': {
+      claimCoupon(button.dataset.action);
       renderCoupon();
-      notify('Cupom de envio resgatado. O desconto aparece ao escolher um frete pago.');
-      break;
-    case 'coupon':
-      sessionStorage.setItem(couponKey, productCoupon);
-      renderCoupon();
+      const summary = one('#cart-discounts',overlay);
+      if (summary) {
+        renderCartDiscounts(summary);
+        setPickerTotal('Total dos produtos: ' + summary.dataset.total);
+      }
       if (one('[data-sheet-coupon]', overlay)) setQuantity(quantity);
-      notify('Cupom aplicado. O desconto já está no botão Compre.');
+      if (!couponPicker.open) notify(button.dataset.action === 'coupon' ? 'Cupom de produto aplicado.' : 'Cupom de envio resgatado.');
       break;
+    }
     case 'bookmark': {
       const saved = button.getAttribute('aria-pressed') !== 'true';
       button.setAttribute('aria-pressed', String(saved));

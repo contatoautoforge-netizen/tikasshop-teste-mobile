@@ -13,6 +13,8 @@ const direct = params.has('item');
 const entryKey = direct ? 'product-' + params.get('item') + '-' + (params.get('qty') || 1) : 'cart';
 const draftKey = 'canada-checkout:' + (params.get('draft') || entryKey);
 const modal = $('#modal');
+const checkoutCoupon = createCouponLabel();
+$('#checkout-coupon').append(checkoutCoupon);
 let note = '';
 let deliveryAddress = null;
 let submitting = false;
@@ -34,8 +36,6 @@ function initialDraft() {
     requestKey:saved.requestKey || crypto.randomUUID(),
     receipt:saved.receipt || null,
     attempted:saved.attempted === true,
-    card:saved.card === true,
-    installments:Math.max(1,Math.min(12,Number(saved.installments) || 1)),
     submittedItems:saved.submittedItems || {}
   };
 }
@@ -126,9 +126,9 @@ function render() {
     for (const cls of ['bg-background','border-border']) button.classList.toggle(cls,!active);
   }
   if (deliveryAddress) textAt('address',deliveryAddress.endereco+', '+deliveryAddress.numero+' ›');
-  $('#pix').checked = !draft.card;
-  $('[data-action="card"]').setAttribute('aria-pressed',String(draft.card));
-  textAt('installments',draft.card ? draft.installments+'× sem juros' : 'Sem juros em até 12 parcelas');
+  checkoutCoupon.disabled = !count || submitting || draft.attempted || Boolean(draft.receipt);
+  renderCouponControls();
+  if (couponPicker.open) setPickerTotal('Total do pedido: ' + brl(total));
   $('[data-action="place"]').disabled = !count || submitting || Boolean(draft.receipt);
 }
 
@@ -238,18 +238,6 @@ function saveAddress() {
   $('#order-status').textContent='Endereço salvo. Confira o resumo e toque em Fazer pedido.';
 }
 
-function showCard() {
-  const box=sheet('Cartão de crédito','<p class="text-sm">Escolha o parcelamento. O pagamento ficará pendente.</p><label class="text-sm">Parcelamento<select id="parcelas"></select></label><button class="sheet-primary" data-action="save-card">Selecionar cartão</button>');
-  const total=totals().total;
-  for(let n=1;n<=12;n++){
-    const option=document.createElement('option');
-    option.value=n;
-    const base=Math.floor(total/n), extra=total%n;
-    option.textContent=extra ? n+'× sem juros · total '+brl(total) : n+'× de '+brl(base)+' sem juros';
-    option.selected=n===draft.installments;
-    $('#parcelas',box).append(option);
-  }
-}
 function showDone(order){
   const box=sheet('Pedido de teste registrado','<p class="text-sm">Teste concluído</p><p class="mt-3 font-bold" data-receipt></p><p class="mt-2 text-sm" data-amount></p><p class="mt-2 text-sm">Guarde o número para identificar este teste. Nenhuma cobrança ou entrega será iniciada.</p><a class="sheet-primary block text-center" href="./index.html">Voltar à loja</a>');
   $('[data-receipt]',box).textContent=order.numero;
@@ -301,7 +289,7 @@ async function place(){
   submitting=true;draft.attempted=true;draft.submittedItems={...draft.items};save();render();
   $('#order-status').textContent='Registrando pedido…';
   try{
-    const payload={catalog:'canada-v1',items:draft.submittedItems,shipping:draft.shipping,payment:draft.card?'cartao':'pix',installments:draft.card?draft.installments:1};
+    const payload={catalog:'canada-v1',items:draft.submittedItems,shipping:draft.shipping,payment:'pix',installments:1};
     if (draft.coupon) payload.coupon = productCoupon;
     if (draft.shippingCoupon) payload.shippingCoupon = shippingCoupon;
     const {response,result}=await orderRequest(payload);
@@ -339,15 +327,21 @@ document.addEventListener('click',event=>{
       $('textarea',form).value=note;break;
     }
     case 'save-note':note=$('textarea',modal).value.trim();$('[data-action="note"]').textContent=note?'Editar nota ›':'Adicionar nota ›';dismiss();break;
-    case 'methods':sheet('Método de pagamento','<button class="sheet-primary" data-action="use-pix">Pix</button><button class="sheet-primary" data-action="card">Cartão de crédito</button><p class="mt-3 text-sm text-muted-foreground">Boleto bancário indisponível</p>');break;
-    case 'use-pix':draft.card=false;save();render();dismiss();break;
-    case 'card':showCard();break;
-    case 'save-card':draft.card=true;draft.installments=Number($('#parcelas').value);save();render();dismiss();break;
+    case 'methods':
+      sheet('Método de pagamento','<p class="text-sm"><strong>Pix à vista</strong></p><p class="mt-2 text-sm text-muted-foreground">O cartão está indisponível nesta oferta.</p>');
+      break;
+    case 'choose-coupon': if (!checkoutCoupon.disabled) openCouponPicker('Total do pedido: ' + brl(totals().total)); break;
+    case 'shipping-coupon': case 'coupon':
+      if (checkoutCoupon.disabled) return;
+      claimCoupon(action);
+      draft.coupon = couponIsActive();
+      draft.shippingCoupon = shippingCouponIsActive();
+      save();render();
+      break;
     case 'place':place();break;
     case 'close':dismiss();break;
   }
 });
-$('#pix').addEventListener('change',()=>{draft.card=false;save();render();});
 window.addEventListener('storage',event=>{
   if(!direct && event.key===storageKey){draft.items=readCart();render();}
 });

@@ -13,3 +13,5 @@
 footer{padding-bottom:env(safe-area-inset-bottom)}
 [data-action=place]:disabled{opacity:.55}
 
+
+[data-action=card]:disabled { opacity:.55; cursor:not-allowed; }

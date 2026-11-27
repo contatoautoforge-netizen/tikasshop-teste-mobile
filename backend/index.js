@@ -19,6 +19,7 @@ async function order(request, db) {
   const {items,shipping,payment,installments,coupon}=data;
   const luggage = data.catalog === 'canada-v1';
   if(data.catalog !== undefined && !luggage) return reply({error:'Catálogo inválido.'},422);
+  if (luggage && payment !== 'pix') return reply({error:'Esta oferta aceita apenas Pix.'},422);
   if (data.shippingCoupon !== undefined && (!luggage || data.shippingCoupon !== 'ENVIO5')) return reply({error:'Cupom de envio inválido.'},422);
   const productPrices = luggage ? Array(8).fill(59949) : previousPrices;
   if(coupon!==undefined && coupon!==(luggage ? 'MALAS80' : 'SOFA25')) return reply({error:'Cupom inválido.'},422);

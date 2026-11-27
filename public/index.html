@@ -11,6 +11,7 @@
   <style>[hidden]{display:none!important} #opinioes li:has(+li[hidden]){margin-block-end:0} section[id]{scroll-margin-top:90px} #overlay [role=dialog]>div{overscroll-behavior:contain}</style>
   <script src="catalog.js" defer></script>
   <script src="basket.js" defer></script>
+  <link rel="stylesheet" href="coupons.css"><script src="coupons.js" defer></script>
   <script defer src="shipping.js"></script><script src="shop.js" defer></script>
 </head>
 <body>
@@ -29,7 +30,7 @@
   <span class="bf-dates">12 de nov – 3 de dez</span>
 </button><section class="product-info" aria-label="Informações do produto">
   <div class="info-intro">
-    <details class="info-installments"><summary><svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="5" width="17" height="13" rx="2"></rect><path d="M3 9h16"></path><circle cx="18.5" cy="16" r="4"></circle></svg><span>12x <span id="monthly-price">R$ 49,96</span> <b>sem juros</b></span><i class="info-arrow"></i></summary><p>Em até 12 parcelas, total de <span id="installment-total">R$ 599,49</span>.</p></details>
+    <details class="info-installments"><summary><svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="2.5" y="5" width="17" height="13" rx="2"></rect><path d="M3 9h16"></path><circle cx="18.5" cy="16" r="4"></circle></svg><span><span id="pix-price">R$ 599,49</span> <b>no Pix</b></span><i class="info-arrow"></i></summary><p>Oferta válida exclusivamente para pagamento à vista no Pix.</p></details>
     <button type="button" class="info-coupon" data-action="choose-coupon" aria-haspopup="dialog" aria-controls="coupon-picker"><span><img src="assets/ticket-C_aRGo7i.png" alt=""><span id="coupon-label">Desconto de R$ 80</span></span><i class="info-arrow"></i></button>
     <div class="info-title"><h1>Cj Malas Polipropileno 3 Peças P, M, G Rodas 360 Canadá</h1><button type="button" data-action="bookmark" aria-label="Salvar produto" aria-pressed="false"><svg class="info-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 3h14v18l-7-5-7 5z"></path></svg></button></div>
     <a class="info-rating" href="#opinioes"><span aria-hidden="true">★</span> 4.9 <b>(7)</b><i></i>51 vendidos</a>
@@ -43,19 +44,7 @@
 </section>
 <section id="ofertas" aria-labelledby="offer-title">
   <h2 id="offer-title"><button type="button" class="offer-heading" data-action="next-offer" aria-controls="offer-strip"><span>Ofertas</span><span class="offer-chevron" aria-hidden="true"></span></button></h2>
-  <div id="offer-strip" class="offer-strip">
-    <article class="offer-ticket offer-shipping">
-      <div class="offer-kind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h13v12H9m6-9h4l3 4v5h-2M2 9h6m-6 4h4m9 4h1"/><circle cx="7" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/></svg>Envio</div>
-      <div class="offer-details"><h3>R$ 5 de desconto</h3><p>em pedidos acima de R$ 12</p></div>
-      <span class="offer-count">x30</span>
-      <button type="button" class="offer-claim" id="offer-shipping" data-action="shipping-coupon" aria-label="Resgatar cupom de envio" aria-pressed="false">Resgatar</button>
-    </article>
-    <article class="offer-ticket offer-product">
-      <div class="offer-kind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><g transform="rotate(-45 12 12)"><path d="M2 6h20v4a2 2 0 000 4v4H2v-4a2 2 0 000-4z"/><path stroke-dasharray="2 2" d="M15 6v12"/></g></svg>Produto</div>
-      <div class="offer-details"><h3>Desconto de R$ 80</h3><p>nos pedidos acima de R$ 500</p></div>
-      <button type="button" class="offer-claim" id="offer-coupon" data-action="coupon" aria-label="Resgatar cupom de produto" aria-pressed="false">Resgatar</button>
-    </article>
-  </div>
+  <div id="offer-strip" class="offer-strip"></div>
 </section>
 <div class="h-px bg-border"></div>
 
@@ -108,12 +97,7 @@
 </div><button aria-label="Voltar ao topo" class="fixed bottom-20 right-4 z-30 grid h-10 w-10 place-items-center rounded-full border border-border bg-background shadow-md" hidden="" id="back-top" data-action="top"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up h-5 w-5" aria-hidden="true"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg></button></div></div>
 <div id="overlay"></div>
 <div id="notice" role="status" aria-live="polite"></div>
-<dialog id="coupon-picker" aria-labelledby="picker-heading">
-  <div class="picker-sheet">
-    <header class="picker-header"><h2 id="picker-heading">Ofertas</h2><button type="button" aria-label="Fechar ofertas" data-action="close-offers" autofocus>×</button></header>
-    <div class="picker-tickets"></div>
-  </div>
-</dialog>
+
 <template id="template-selection">
 <div class="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Selecionar cor e quantidade"><button aria-label="Fechar" class="absolute inset-0 bg-foreground/50" data-action="close"></button><div class="absolute bottom-0 left-1/2 max-h-[85vh] w-full max-w-md -translate-x-1/2 overflow-y-auto rounded-t-2xl bg-background p-4"><button aria-label="Fechar" class="absolute right-3 top-3 p-1" data-action="close"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x h-5 w-5" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button><div class="selection-content">
 <div class="selection-heading"><img src="assets/canada-verde.jpg" alt="Cj Malas Polipropileno 3 Peças P, M, G Rodas 360 Canadá"><div><strong class="text-brand" data-selection-price>R$ 599,49</strong><p><s>R$ 1.399,99</s></p><button type="button" data-action="choose-coupon" aria-haspopup="dialog" aria-controls="coupon-picker" class="text-brand text-xs" data-sheet-coupon>Desconto de R$ 80</button></div></div>
