@@ -6,9 +6,19 @@ import {postUtmOrder} from '../backend/utmify.mjs';
 const apiBase='https://app.kirvuspay.com.br/api/v1';
 const callbackBase='https://kaio-conferencia-pix.vercel.app/api/vendas';
 const publicKey=process.env.KIRVUS_PUBLIC_KEY,secretKey=process.env.KIRVUS_SECRET_KEY;
+async function readVersion(path) {
+  const item=await get(path+'.json',{access:'private',useCache:false});
+  return item ? {value:await new Response(item.stream).json(),etag:item.blob.etag} : null;
+}
 const handle=salesHandler({
   secret:secretKey,callbackBase,publishOrder:postUtmOrder,
-  async read(path){const item=await get(path+'.json',{access:'private',useCache:false});return item?new Response(item.stream).json():null;},
+  read:async path=>(await readVersion(path))?.value,
+  readVersion,
+  async writeVersion(path,value,etag) {
+    const condition=etag===undefined ? {allowOverwrite:false} : {ifMatch:etag};
+    const written=await put(path+'.json',JSON.stringify(value),{access:'private',addRandomSuffix:false,contentType:'application/json',...condition});
+    return written.etag;
+  },
   insert:(path,value)=>put(path+'.json',JSON.stringify(value),{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'application/json'}),
   async allowCreation(cpf,numero){
     const bucket=Math.floor(Date.now()/300000);

@@ -1,4 +1,4 @@
-import {createHash,createHmac,timingSafeEqual} from 'node:crypto';
+import {createHash,createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import catalog from '../public/catalog.js';
 import rates from '../public/shipping.js';
 import prices from '../public/precos.js';
@@ -35,7 +35,7 @@ export function quote(body) {
 }
 
 // The private order ID and the gateway reference are distinct. Only the browser holds the retrieval key.
-export function salesHandler({read,insert,issue,lookup,allowCreation,secret,callbackBase,publishOrder}) {
+export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,allowCreation,secret,callbackBase,publishOrder}) {
   const sign=id=>createHmac('sha256',secret).update('venda/'+id).digest('hex');
   async function saveOnce(path,value) {
     try {await insert(path,value);return true;}
@@ -44,19 +44,27 @@ export function salesHandler({read,insert,issue,lookup,allowCreation,secret,call
   async function rememberState(base,state) {
     if(terminal.includes(state))await saveOnce(base+state,new Date().toISOString());
   }
-  async function syncTracking(base,order) {
-    if(!publishOrder || !order.attribution)return;
-    const pendingSent=await read(base+'utm-pendente');
-    if(!pendingSent){
-      await publishOrder(utmPayload(order,null));
-      await saveOnce(base+'utm-pendente',true);
-    }
-    // Reassert payment after a concurrent pending delivery. Both updates use the same remote ID.
-    const paidAt=await read(base+'paid');
-    if(paidAt && (!pendingSent || !await read(base+'utm-pago'))){
+  async function deliverOnce(path,order,paidAt) {
+    const prior=await readVersion(path);
+    if(prior?.value===true)return true; // Includes receipts written before leases were introduced.
+    if(prior?.value?.expiresAt>Date.now())return false;
+    // Claim before sending. A unique owner gives each lease its own Blob ETag.
+    const lease={owner:randomUUID(),expiresAt:Date.now()+120_000};
+    const owned=await writeVersion(path,lease,prior?.etag);
+    try {
       await publishOrder(utmPayload(order,paidAt));
-      await saveOnce(base+'utm-pago',true);
+    } catch(error) {
+      await writeVersion(path,{expiresAt:0},owned);
+      throw error;
     }
+    await writeVersion(path,true,owned);
+    return true;
+  }
+  async function syncTracking(base,order) {
+    if(!publishOrder || !order.attribution)return true;
+    if(!await deliverOnce(base+'utm-pendente',order,null))return false;
+    const paidAt=await read(base+'paid');
+    return !paidAt || deliverOnce(base+'utm-pago',order,paidAt);
   }
   async function tryTracking(base,order) {
     try {await syncTracking(base,order);}
@@ -96,13 +104,13 @@ export function salesHandler({read,insert,issue,lookup,allowCreation,secret,call
       const charge=await read(base+'pix') || await read(base+'recuperado');
       if(!charge?.webhookTokenHash){
         const verified=await reconcile(base,order,charge);
-        if(verified && ['pending','paid'].includes(verified.status))await syncTracking(base,order);
+        if(verified && ['pending','paid'].includes(verified.status) && !await syncTracking(base,order))return [503,{}];
         return [verified && !(verified.status==='pending' && body.event!=='TRANSACTION_CREATED')?200:503,{}];
       }
       let state;
       try{state=pixEventState(body,charge);}catch{return [403,{}];}
       await rememberState(base,state);
-      if(state==='pending' || state==='paid')await syncTracking(base,order);
+      if((state==='pending' || state==='paid') && !await syncTracking(base,order))return [503,{}];
       return [200,{}];
     }
     if(typeof key!=='string' || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(key))return [400,{error:'Chave do pedido inválida.'}];

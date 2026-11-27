@@ -5,6 +5,20 @@ import {salesHandler,quote} from './vendas.mjs';
 
 const buyer={nome:'Cliente de Teste',email:'teste@example.invalid',telefone:'(11) 91234-5678',cpf:'52998224725',cep:'01001-000',endereco:'Rua de Teste',numero:'1',bairro:'Centro',cidade:'São Paulo',estado:'SP'};
 const body={catalog:'canada-v1',items:{0:1},payment:'pix',installments:1,shipping:1,shippingCoupon:'ENVIO5',address:buyer,note:'',expectedTotal:11240};
+function versionedStore(files) {
+  const versions=new Map();
+  return {
+    readVersion:async path=>files.has(path) ? {value:files.get(path),etag:versions.get(path) || 'legacy'} : null,
+    writeVersion:async(path,value,etag)=>{
+      const current=files.has(path) ? versions.get(path) || 'legacy' : undefined;
+      if(etag!==current)throw Error('Precondition failed');
+      const revision=randomUUID();
+      files.set(path,value);
+      versions.set(path,revision);
+      return revision;
+    }
+  };
+}
 test('frete e cupons calculados sobre os itens do catálogo',()=>{
   assert.equal(quote(body).total,11240);
   assert.equal(quote({...body,items:{1:5},shipping:2,coupon:'MALAS80'}).total,49950);
@@ -16,6 +30,7 @@ test('emissão isolada, repetição concorrente e confirmação do mesmo pedido'
   const files=new Map(),charges=new Map();
   const events=[];
   const handle=salesHandler({secret:'local-fixture',callbackBase:'https://example.invalid/api',
+    ...versionedStore(files),
     publishOrder:async event=>events.push(event),
     read:async path=>files.get(path),
     insert:async(path,value)=>{if(files.has(path))throw Error('exists');files.set(path,value);},
@@ -72,4 +87,49 @@ test('emissão isolada, repetição concorrente e confirmação do mesmo pedido'
     assert.equal(event.commission.totalPriceInCents,11240);
     assert.ok(!JSON.stringify(event).includes(buyer.cpf));
   }
+});
+
+test('Pix de R$ 99,90: confirmações simultâneas em instâncias diferentes publicam paid uma vez',async()=>{
+  const files=new Map(),sent=[],key=randomUUID(),transactionId=randomUUID(),token=randomUUID();
+  let callbackUrl;
+  let notifyStarted,finishSend;
+  const started=new Promise(resolve=>{notifyStarted=resolve;});
+  const finish=new Promise(resolve=>{finishSend=resolve;});
+  const services={
+    ...versionedStore(files),secret:'local-fixture',callbackBase:'https://example.invalid/api',
+    read:async path=>files.get(path),
+    insert:async(path,value)=>{if(files.has(path))throw Error('exists');files.set(path,value);},
+    lookup:async()=>null,
+    issue:async(order,buyer,url)=>{
+      callbackUrl=new URL(url);
+      return {transactionId,code:'test-only',totalCents:order.totalCents,webhookTokenHash:createHash('sha256').update(token).digest('hex')};
+    },
+    publishOrder:async payload=>{
+      sent.push(payload);
+      if(payload.status==='paid'){notifyStarted();await finish;}
+    }
+  };
+  const first=salesHandler(services),second=salesHandler(services);
+  const [,pending]=await first({key,body:{...body,shipping:2,expectedTotal:9990,attribution:{utm_source:'TikTok'}}});
+  assert.equal(pending.status,'pending');
+  const callback={callback:pending.numero,signature:callbackUrl.searchParams.get('assinatura'),
+    body:{token,event:'TRANSACTION_PAID',transaction:{id:transactionId,currency:'BRL',paymentMethod:'PIX',amount:99.90}}};
+  const inFlight=first(callback);
+  await started;
+  try {
+    assert.equal((await second(callback))[0],503);
+    assert.equal((await second({key,body:{consultar:true}}))[1].status,'paid');
+  } finally {finishSend();}
+  assert.equal((await inFlight)[0],200);
+  assert.equal((await second(callback))[0],200);
+  assert.deepEqual(sent.map(p=>[p.orderId,p.status,p.commission.totalPriceInCents]),[
+    [pending.numero,'waiting_payment',9990],[pending.numero,'paid',9990]
+  ]);
+  // An abandoned or failed delivery can be reclaimed without resending pending.
+  const receipt='vendas/'+pending.numero+'/utm-pago';
+  files.set(receipt,{owner:'expired',expiresAt:Date.now()-1});
+  const unavailable=salesHandler({...services,publishOrder:async()=>{throw Error('API unavailable');}});
+  await assert.rejects(unavailable(callback),/API unavailable/);
+  assert.equal((await second(callback))[0],200);
+  assert.equal(files.get(receipt),true);
 });
