@@ -16,7 +16,8 @@ function displayDeadline(expiresAt) {
       document.getElementById('pix-state').textContent = 'Código expirado';
       document.getElementById('pix-copy').disabled = true;
       document.getElementById('pix-qr').hidden = true;
-      document.getElementById('pix-toggle').hidden = true;
+      document.getElementById('pix-access').hidden = true;
+      document.getElementById('pix-details').hidden = false;
       document.getElementById('pix-copy-status').textContent = 'O prazo deste Pix terminou.';
     }
   }
@@ -25,10 +26,10 @@ function displayDeadline(expiresAt) {
 }
 
 document.getElementById('pix-toggle').addEventListener('click',event => {
-  const canvas = document.getElementById('pix-qr');
-  canvas.hidden = !canvas.hidden;
-  event.currentTarget.setAttribute('aria-expanded',String(!canvas.hidden));
-  event.currentTarget.textContent = canvas.hidden ? 'Mostrar QR Code' : 'Ocultar QR Code';
+  const details = document.getElementById('pix-details');
+  details.hidden = !details.hidden;
+  event.currentTarget.setAttribute('aria-expanded',String(!details.hidden));
+  event.currentTarget.textContent = details.hidden ? 'Visualizar o código' : 'Ocultar o código';
 });
 
 function drawOrderCode(code) {
@@ -60,14 +61,17 @@ function showOrderPix(order) {
   document.querySelector('.pix-help').hidden=!pending;
   document.querySelector('.pix-expiry').hidden=!timed;
   document.querySelector('.pix-deadline').hidden=!timed;
+  document.getElementById('pix-no-deadline').hidden=!pending || timed;
   document.getElementById('pix-code').value=pending?order.code:'';
   document.getElementById('pix-copy').disabled=!pending;
-  document.getElementById('pix-toggle').hidden=!pending;
+  document.getElementById('pix-access').hidden=!pending;
+  document.getElementById('pix-qr').hidden=!pending;
+  document.getElementById('pix-details').hidden=pending && document.getElementById('pix-toggle').getAttribute('aria-expanded')!=='true';
   if (pending) drawOrderCode(order.code);
   if (timed) displayDeadline(order.pixExpiresAt);
   document.querySelector('.billing-page').hidden=true;
   document.getElementById('pix-screen').hidden=false;
-  document.title='Pedido · Malas de Viagem Brasil';
+  document.title='Código do pagamento · Malas de Viagem Brasil';
 }
 
 document.getElementById('pix-copy').addEventListener('click',async () => {

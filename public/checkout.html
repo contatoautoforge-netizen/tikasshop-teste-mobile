@@ -57,19 +57,26 @@
       </div>
       <p class="pix-expiry">Vence em <span class="pix-count"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="white"/><path d="M8 4v4l3 2" stroke="#fa5140" stroke-width="1.6" fill="none"/></svg><span id="pix-countdown" role="timer"></span></span></p>
       <p class="pix-deadline">Prazo <time id="pix-deadline"></time></p>
+      <p id="pix-no-deadline" hidden>Prazo <strong>Vencimento não informado</strong></p>
     </section>
     <section class="pix-payment" aria-label="Código Pix">
-      <div class="pix-brand"><img src="assets/cobranca-pix.png" alt="">Pix · KirvusPay</div>
+      <div class="pix-brand"><img src="assets/cobranca-pix.png" alt="">Pix</div>
       <input id="pix-code" aria-label="Código Pix Copia e Cola" readonly spellcheck="false">
       <button type="button" id="pix-copy"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="6" width="11" height="12" rx="2"/><path d="M7 6V3.5A1.5 1.5 0 0 1 8.5 2h8A1.5 1.5 0 0 1 18 3.5v8a1.5 1.5 0 0 1-1.5 1.5H13"/></svg>Copiar</button>
       <p id="pix-copy-status" role="status"></p>
     </section>
-    <p class="pix-path" id="pix-reference"></p><button type="button" id="pix-refresh">Atualizar situação do pedido</button><p id="pix-feedback" role="status"></p>
+    <div id="pix-access" hidden>
+      <p class="pix-path">Para acessar esta página novamente, abra <strong>Código do pagamento</strong> no histórico do navegador. Para ver o QR Code, toque em <button type="button" id="pix-toggle" aria-controls="pix-details" aria-expanded="false">Visualizar o código</button>.</p>
+    </div>
+    <div id="pix-details">
+      <canvas id="pix-qr" hidden aria-label="QR Code Pix deste pedido" role="img"></canvas>
+      <p id="pix-reference"></p>
+      <button type="button" id="pix-refresh">Atualizar situação do pedido</button>
+    </div>
+    <p id="pix-feedback" role="status"></p>
     <section class="pix-help">
       <h2>Como fazer pagamentos com Pix?</h2>
-      <p>Confira o valor e o recebedor no aplicativo do seu banco antes de confirmar. Copie o código de pagamento acima, selecione Pix no seu app de internet ou de banco e cole o código.</p>
-      <div class="pix-test-note"><button type="button" id="pix-toggle" aria-controls="pix-qr" aria-expanded="false">Mostrar QR Code</button></div>
-      <canvas id="pix-qr" hidden aria-label="QR Code Pix deste pedido" role="img"></canvas>
+      <p>Copie o código de pagamento acima, selecione Pix no seu app de internet ou de banco e cole o código.</p>
     </section>
   </div>
 </main>

@@ -390,7 +390,7 @@ async function refreshReceipt(checkGateway) {
     const {response,result}=await orderRequest({consultar:true,atualizar:checkGateway});
     if (!response.ok || !result.numero) throw new Error();
     draft.receipt=result;save();showDone(result);
-    $('#pix-feedback').textContent='Situação atualizada.';
+    $('#pix-feedback').textContent=checkGateway?'Situação atualizada.':'';
   } catch {
     $('#pix-feedback').textContent='Não foi possível consultar o pedido. Tente novamente.';
   } finally {button.disabled=false;}
