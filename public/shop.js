@@ -13,6 +13,7 @@ let lastFocus;
 let toastTimer;
 
 let cart = readCart();
+one('#purchase-price').textContent = money.format(catalog.price);
 
 function element(tag, classes, text) {
   const node = document.createElement(tag);
@@ -241,6 +242,8 @@ document.addEventListener('click', async event => {
   event.preventDefault();
   const index = Number(button.dataset.index);
   switch (button.dataset.action) {
+    case 'store': one('#store-profile').scrollIntoView({behavior:'smooth',block:'center'}); break;
+    case 'chat': notify('O chat está indisponível nesta loja de teste.'); break;
     case 'share': case 'protection': showTemplate(button.dataset.action); break;
     case 'copy':
       try { await navigator.clipboard.writeText(location.href); closeDialog(); notify('Link copiado'); }
