@@ -1,0 +1,10 @@
+param([Parameter(Mandatory)][string]$Destino)
+$ErrorActionPreference = 'Stop'
+$raiz = Split-Path -Parent $PSScriptRoot
+foreach ($sub in @('api','backend','public')) { New-Item -Force -ItemType Directory (Join-Path $Destino $sub) | Out-Null }
+Copy-Item "$PSScriptRoot/public/*" "$Destino/public/"
+Copy-Item "$PSScriptRoot/pedido.mjs" "$Destino/api/pedido.mjs"
+Copy-Item "$raiz/backend/kirvuspay.mjs" "$Destino/backend/"
+Copy-Item "$raiz/public/endereco.js" "$Destino/public/"
+Copy-Item "$raiz/public/vendor/qrcode-generator/qrcode.js","$raiz/public/vendor/qrcode-generator/LICENSE" "$Destino/public/"
+Copy-Item "$PSScriptRoot/package.json","$PSScriptRoot/vercel.json","$PSScriptRoot/pnpm-lock.yaml" "$Destino/"
