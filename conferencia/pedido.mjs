@@ -22,25 +22,38 @@ function headers() {
   return {'x-public-key':process.env.KIRVUS_PUBLIC_KEY,'x-secret-key':process.env.KIRVUS_SECRET_KEY};
 }
 async function confirmedState(charge) {
-  for (const state of ['charged_back','refunded','paid','canceled']) {
+  for (const state of ['charged_back','refunded','paid','canceled','expired','failed']) {
     if (await read(state)) return state;
   }
-  return Date.now() >= charge.expiresAt ? 'expired' : 'pending';
+  return Number.isFinite(charge.expiresAt) && Date.now() >= charge.expiresAt ? 'expired' : 'pending';
 }
 function visible(charge,state) {
   return {state,total:charge.totalCents,expiresAt:charge.expiresAt,code:state==='pending'?charge.code:undefined};
 }
-async function recover() {
+async function remember(name,value) {
+  try { await write(name,value); }
+  catch (error) { if (!await read(name)) throw error; }
+}
+
+async function recover(existing) {
   const url = new URL(base+'/gateway/transactions');
   url.searchParams.set('clientIdentifier',orderId());
   const response = await fetch(url,{headers:headers(),redirect:'error',signal:AbortSignal.timeout(9000)});
-  if (!response.ok) return {state:'processing'};
+  if (!response.ok) return existing ? visible(existing,await confirmedState(existing)) : {state:'processing'};
   const data = await response.json();
-  if (data.clientIdentifier !== orderId() || data.currency !== 'BRL' || data.paymentMethod !== 'PIX' ||
-      Math.round(data.chargeAmount*100) !== total) return {state:'processing'};
-  const states={PENDING:'pending',COMPLETED:'paid',CANCELED:'canceled',FAILED:'failed',REFUNDED:'refunded',EXPIRED:'expired'};
-  const state=states[data.status] || 'processing';
-  return {state,total,code:state==='pending'?data.pixInformation?.qrCode:undefined};
+  if (!data.id || data.clientIdentifier !== orderId() || data.currency !== 'BRL' || data.paymentMethod !== 'PIX' ||
+      Math.round(data.chargeAmount*100) !== total || (existing && existing.transactionId !== data.id))
+    return {state:'processing'};
+  const states={PENDING:'pending',COMPLETED:'paid',CANCELED:'canceled',FAILED:'failed',REFUNDED:'refunded',EXPIRED:'expired',CHARGED_BACK:'charged_back'};
+  const state=states[data.status];
+  if (!state) return {state:'processing'};
+  const code=data.pixInformation?.qrCode || existing?.code;
+  if (state==='pending' && !code) return {state:'processing'};
+  const expiresAt=Date.parse(data.pixInformation?.expiresAt);
+  const recovered=existing || {transactionId:data.id,totalCents:total,code,expiresAt:Number.isFinite(expiresAt)?expiresAt:null};
+  if (!existing) await remember('recuperado',recovered);
+  if (state!=='pending') await remember(state,true);
+  return visible(recovered,await confirmedState(recovered));
 }
 export default async function handler(req,res) {
   res.setHeader('Cache-Control','private, no-store');
@@ -52,8 +65,13 @@ export default async function handler(req,res) {
       if (req.query.notificar !== hash('aviso/'+process.env.PIX_ACCESS).toString('hex')) return send(404,{});
       if (req.method !== 'POST') return send(405,{});
       const body=req.body;
-      const charge=await read('charge');
+      const charge=await read('charge') || await read('recuperado');
       if (!charge) return send(503,{});
+      if (!charge.webhookTokenHash) {
+        if (body?.transaction?.id !== charge.transactionId) return send(403,{});
+        const verified=await recover(charge);
+        return send(verified.state==='processing' || (verified.state==='pending' && body.event!=='TRANSACTION_CREATED') ? 503 : 200,{});
+      }
       let state;
       try { state=pixEventState(body,charge); } catch { return send(403,{}); }
       if (state && state!=='pending' && !await read(state)) {
@@ -70,7 +88,8 @@ export default async function handler(req,res) {
       return send(200,{gatewayStatus:response.status,transactions:data.permissions?.includes('PRODUCER_TRANSACTIONS')===true});
     }
     if (!['GET','POST'].includes(req.method)) return send(405,{});
-    const charge=await read('charge');
+    const charge=await read('charge') || await read('recuperado');
+    if (charge && req.method==='GET' && req.query?.atualizar==='1') return send(200,await recover(charge));
     if (charge) return send(200,visible(charge,await confirmedState(charge)));
     if (await read('emissao')) return send(200,await recover());
     if (req.method==='GET') return send(200,{state:'ready',total});

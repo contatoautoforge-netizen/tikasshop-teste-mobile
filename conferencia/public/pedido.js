@@ -1,13 +1,14 @@
 const token=location.hash.slice(1);
 const form=document.querySelector('form'), statusLine=document.querySelector('#message'), code=document.querySelector('#code');
-async function request(method='GET',body) {
-  const res=await fetch('/api/pedido',{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body && JSON.stringify(body),cache:'no-store'});
+async function request(method='GET',body,refresh=false) {
+  const res=await fetch(refresh?'/api/pedido?atualizar=1':'/api/pedido',{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body && JSON.stringify(body),cache:'no-store'});
   const data=await res.json();
   if(!res.ok) throw new Error(data.error || 'Não foi possível consultar a cobrança.');
   return data;
 }
 function show(data) {
   form.hidden=data.state!=='ready';
+  document.querySelector('#refresh').hidden=!['processing','pending'].includes(data.state);
   const descriptions={ready:'',processing:'A emissão está em conferência. Reabra este link para consultar o pedido.',pending:'Aguardando pagamento. Para este teste, deixe o Pix pendente.',paid:'Pagamento confirmado.',expired:'Prazo do Pix encerrado.',canceled:'Cobrança cancelada.',refunded:'Cobrança estornada.',charged_back:'Cobrança contestada.',failed:'Emissão recusada.'};
   statusLine.textContent=descriptions[data.state] ?? 'Consulte o pedido novamente.';
   document.querySelector('#pix').hidden=data.state!=='pending' || !data.code;
@@ -33,6 +34,12 @@ form.onsubmit=async event=>{
 document.querySelector('#copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(code.value);statusLine.textContent='Código Pix copiado.';}
   catch{code.focus();code.select();statusLine.textContent=document.execCommand('copy')?'Código Pix copiado.':'Código selecionado. Use Copiar no seu celular.';}
+};
+document.querySelector('#refresh').onclick=async event=>{
+  const button=event.currentTarget;
+  button.disabled=true;
+  try{show(await request('GET',undefined,true));}
+  catch(e){statusLine.textContent=e.message;}finally{button.disabled=false;}
 };
 if(token)request().then(show).catch(e=>statusLine.textContent=e.message);
 else statusLine.textContent='Abra o link privado deste pedido.';
