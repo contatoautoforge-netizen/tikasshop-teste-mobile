@@ -1,11 +1,3 @@
-.test-label {
-  padding: 6px 12px;
-  background: #292223;
-  color: #fff;
-  text-align: center;
-  font: 600 12px/18px system-ui;
-}
-
 .bf-offer {
   position: relative;
   isolation: isolate;
