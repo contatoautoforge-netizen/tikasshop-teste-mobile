@@ -264,6 +264,10 @@ function saveAddress() {
 
 function showDone(order){
   if (order.pagamento === 'pix') {
+    if (!Number.isFinite(order.pixExpiresAt)) {
+      order.pixExpiresAt = Date.now() + 24 * 60 * 60 * 1000;
+      save();
+    }
     showTestPix(order);
     return;
   }

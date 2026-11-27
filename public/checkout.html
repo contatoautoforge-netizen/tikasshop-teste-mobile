@@ -46,18 +46,32 @@
 <h3>Configurações</h3><label class="field-card default-setting">Definir como padrão nesta aba<input id="default-address" type="checkbox" role="switch"></label></div>
 <div class="address-save"><p>Ao salvar, seus dados ficam nesta aba. Apenas o CEP é enviado ao ViaCEP.</p><button type="submit" data-action="save-address">Salvar</button></div></form></template>
 <main id="pix-screen" class="pix-screen" hidden aria-labelledby="pix-title">
-  <header class="billing-header"><a href="./index.html" aria-label="Voltar à loja"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><div><h1 id="pix-title" tabindex="-1">Pix de teste</h1><p>Malas de Viagem Brasil</p></div></header>
-  <section class="pix-payment">
-    <p>Valor final do pedido</p><strong id="pix-amount"></strong>
-    <small id="pix-reference"></small>
-    <canvas id="pix-qr" aria-label="QR Code Pix de teste deste pedido" role="img"></canvas>
-    <p class="pix-test-note">Simulação sem cobrança. Escaneie o QR Code para ler o código de teste ou copie-o abaixo.</p>
-    <label for="pix-code">Pix Copia e Cola</label>
-    <textarea id="pix-code" rows="2" readonly spellcheck="false"></textarea>
-    <button type="button" id="pix-copy">Copiar código Pix</button>
-    <p id="pix-copy-status" role="status"></p>
-    <a class="pix-back" href="./index.html">Voltar à loja</a>
-  </section>
+  <header class="pix-header">
+    <a href="./index.html" aria-label="Voltar à loja"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></a>
+    <h1 id="pix-title" tabindex="-1">Código do pagamento</h1>
+  </header>
+  <div class="pix-content">
+    <section aria-labelledby="pix-state">
+      <div class="pix-heading"><h2><span id="pix-state">Aguardando o pagamento</span><strong id="pix-amount"></strong></h2>
+        <svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#ff9900"/><path d="M20 10v10l8 5" fill="none" stroke="white" stroke-width="4" stroke-linecap="round"/></svg>
+      </div>
+      <p class="pix-expiry">Vence em <span class="pix-count"><svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="white"/><path d="M8 4v4l3 2" stroke="#fa5140" stroke-width="1.6" fill="none"/></svg><span id="pix-countdown" role="timer"></span></span></p>
+      <p class="pix-deadline">Prazo <time id="pix-deadline"></time></p>
+    </section>
+    <section class="pix-payment" aria-label="Código Pix">
+      <div class="pix-brand"><img src="assets/cobranca-pix.png" alt="">Pix</div>
+      <input id="pix-code" aria-label="Código Pix Copia e Cola" readonly spellcheck="false">
+      <button type="button" id="pix-copy"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="6" width="11" height="12" rx="2"/><path d="M7 6V3.5A1.5 1.5 0 0 1 8.5 2h8A1.5 1.5 0 0 1 18 3.5v8a1.5 1.5 0 0 1-1.5 1.5H13"/></svg>Copiar</button>
+      <p id="pix-copy-status" role="status"></p>
+    </section>
+    <p class="pix-path">Para acessar esta página no app, abra <strong>Loja</strong> &gt; <strong>Pedidos</strong> &gt; <strong>Sem pagamento</strong> &gt; <strong>Visualizar o código</strong></p>
+    <section class="pix-help">
+      <h2>Como fazer pagamentos com Pix?</h2>
+      <p>Copie o código de pagamento acima, selecione Pix no seu app de internet ou de banco e cole o código.</p>
+      <div class="pix-test-note">Simulação sem cobrança. <button type="button" id="pix-toggle" aria-controls="pix-qr" aria-expanded="false">Mostrar QR Code</button></div>
+      <canvas id="pix-qr" hidden aria-label="QR Code Pix de teste deste pedido" role="img"></canvas>
+    </section>
+  </div>
 </main>
 <div id="modal"></div>
 </body></html>

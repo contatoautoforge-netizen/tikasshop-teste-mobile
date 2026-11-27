@@ -16,6 +16,39 @@ function testPixCode(order) {
   return payload + crc.toString(16).toUpperCase().padStart(4,'0');
 }
 
+let pixTimer;
+function displayDeadline(expiresAt) {
+  const deadline = new Date(expiresAt);
+  const date = deadline.toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'});
+  const hour = deadline.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const time = document.getElementById('pix-deadline');
+  time.dateTime = deadline.toISOString();
+  time.textContent = date + ', ' + hour;
+  clearInterval(pixTimer);
+  function tick() {
+    const seconds = Math.max(0,Math.ceil((expiresAt - Date.now()) / 1000));
+    const parts = [Math.floor(seconds / 3600),Math.floor(seconds / 60) % 60,seconds % 60];
+    document.getElementById('pix-countdown').textContent = parts.map(n => String(n).padStart(2,'0')).join(':');
+    if (seconds === 0) {
+      clearInterval(pixTimer);
+      document.getElementById('pix-state').textContent = 'Código expirado';
+      document.getElementById('pix-copy').disabled = true;
+      document.getElementById('pix-qr').hidden = true;
+      document.getElementById('pix-toggle').hidden = true;
+      document.getElementById('pix-copy-status').textContent = 'O prazo para este código de teste terminou.';
+    }
+  }
+  pixTimer = setInterval(tick,1000);
+  tick();
+}
+
+document.getElementById('pix-toggle').addEventListener('click',event => {
+  const canvas = document.getElementById('pix-qr');
+  canvas.hidden = !canvas.hidden;
+  event.currentTarget.setAttribute('aria-expanded',String(!canvas.hidden));
+  event.currentTarget.textContent = canvas.hidden ? 'Mostrar QR Code' : 'Ocultar QR Code';
+});
+
 function showTestPix(order) {
   const code = testPixCode(order);
   const qr = qrcode(0,'M');
@@ -34,11 +67,11 @@ function showTestPix(order) {
     }
   }
   document.getElementById('pix-amount').textContent = brl(order.total);
-  document.getElementById('pix-reference').textContent = 'Pedido ' + order.numero;
+  displayDeadline(order.pixExpiresAt);
   document.getElementById('pix-code').value = code;
   document.querySelector('.billing-page').hidden = true;
   document.getElementById('pix-screen').hidden = false;
-  document.title = 'Pix de teste · Malas de Viagem Brasil';
+  document.title = 'Código do pagamento · Malas de Viagem Brasil';
   window.scrollTo(0,0);
   document.getElementById('pix-title').focus({preventScroll:true});
 }
