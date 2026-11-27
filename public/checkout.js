@@ -15,8 +15,17 @@ const draftKey = 'canada-checkout:' + (params.get('draft') || entryKey);
 const modal = $('#modal');
 const checkoutCoupon = createCouponLabel();
 $('#checkout-coupon').append(checkoutCoupon);
+checkoutCoupon.querySelector('img').src='assets/cobranca-cupom.png';
+const couponValues = document.createElement('span');
+couponValues.className='coupon-values';
+couponValues.innerHTML='<b data-product-off></b><b data-freight-off></b>';
+checkoutCoupon.insertBefore(couponValues,checkoutCoupon.lastElementChild);
 let note = '';
 let deliveryAddress = null;
+const defaultKey = 'canada-default-shipping';
+function defaultShippingAddress() {
+  try { return JSON.parse(sessionStorage.getItem(defaultKey)) || {}; } catch { return {}; }
+}
 let submitting = false;
 let lastFocus;
 
@@ -72,16 +81,15 @@ function totals() {
 function textAt(name,text,root=document) { valueNode(name,root).textContent = text; }
 
 function updateCheckoutEstimates() {
-  const estimates = shippingMethods.map(deliveryEstimate);
+  const method = shippingMethods[draft.shipping];
   for (const button of $$('[data-action="shipping"]')) {
-    textAt('delivery-date', estimates[Number(button.dataset.index)], button);
+    textAt('delivery-date', deliveryEstimate(shippingMethods[Number(button.dataset.index)]), button);
   }
-  for (const label of $$('#items [data-value="delivery-date"]')) {
-    label.textContent = estimates[draft.shipping] + ' · ' + shippingMethods[draft.shipping].name;
-  }
+  textAt('delivery-label', deliveryEstimate(method) + ' · ' + method.name);
 }
 
 function render() {
+  const {count,subtotal,original,shipping,discount,coupon,freightDiscount,savings,total} = totals();
   const lines = $('#items');
   lines.replaceChildren();
   for (const [id,qty] of Object.entries(draft.items)) {
@@ -91,30 +99,30 @@ function render() {
     const img = valueNode('image',row);
     img.src = item.image;
     img.alt = item.name;
-    textAt('name',item.name,row);
-    textAt('price',brl(Math.round(item.price*100)),row);
+    textAt('name',catalog.title,row);
+    textAt('color',catalog.variants[id].name,row);
+    const linePrice = Math.round(item.price*100) - (count === 1 ? coupon : 0);
+    textAt('price',brl(linePrice),row);
     textAt('was',brl(Math.round(item.was*100)),row);
-    textAt('percent',Math.round(100*(1-item.price/item.was))+'%OFF',row);
+    textAt('percent','−'+Math.round(100*(1-linePrice/(100*item.was)))+'%',row);
     textAt('quantity',qty,row);
     lines.append(row);
   }
   updateCheckoutEstimates();
-  const {count,subtotal,original,shipping,discount,coupon,freightDiscount,savings,total} = totals();
   if (!count) {
     const empty = document.createElement('p');
     empty.className = 'p-4 text-sm text-muted-foreground';
     empty.textContent = 'Seu carrinho está vazio.';
     lines.append(empty);
   }
-  $('#shipping-discount').hidden = !freightDiscount;
-  $('#order-coupon').hidden = !draft.coupon || !count;
-  valueNode('coupon').parentElement.hidden = !coupon;
-  $('#order-coupon-label').textContent = 'Cupom aplicado';
+  $('#order-coupon').hidden = !coupon;
   const label = '('+count+(count === 1 ? ' item)' : ' itens)');
-  textAt('shop-count',catalog.store+' '+label);
-  textAt('summary-count','Resumo do carrinho '+label);
+  textAt('shop-count',catalog.store);
   textAt('footer-count','Total '+label);
-  for (const [name,amount] of Object.entries({original,shipping,discount,coupon,freightDiscount,savings,total})) {
+  textAt('cashback',String(Math.floor((subtotal-coupon)*3/100)));
+  textAt('button-note',shipping-freightDiscount ? 'Oferta exclusiva no Pix' : 'Oferta exclusiva no Pix · Frete grátis');
+  textAt('old-fee',freightDiscount ? brl(shipping) : '');
+  for (const [name,amount] of Object.entries({original,shipping,discount,coupon,freightDiscount,savings,total,netShipping:shipping-freightDiscount,netProduct:subtotal-coupon})) {
     for (const node of $$('[data-value="'+name+'"]')) node.textContent = brl(amount);
   }
   for (const button of $$('[data-action="shipping"]')) {
@@ -125,9 +133,16 @@ function render() {
     for (const cls of ['bg-brand-soft','border-brand']) button.classList.toggle(cls,active);
     for (const cls of ['bg-background','border-border']) button.classList.toggle(cls,!active);
   }
-  if (deliveryAddress) textAt('address',deliveryAddress.endereco+', '+deliveryAddress.numero+' ›');
+  const a = deliveryAddress;
+  textAt('recipient', a ? a.nome+', (+55)'+a.telefone.slice(0,2)+'*'.repeat(a.telefone.length-4)+a.telefone.slice(-2) : 'Endereço de envio');
+  textAt('address', a ? [a.endereco,a.numero,a.complemento,a.bairro,a.cidade,states[a.estado],a.cep].filter(Boolean).join(', ') : 'Adicionar endereço');
   checkoutCoupon.disabled = !count || submitting || draft.attempted || Boolean(draft.receipt);
   renderCouponControls();
+  if (coupon || draft.shippingCoupon) checkoutCoupon.querySelector('[data-coupon-label]').textContent='Desconto da loja';
+  const productChip=$('[data-product-off]',couponValues), freightChip=$('[data-freight-off]',couponValues);
+  productChip.hidden=!coupon;productChip.textContent='− '+brl(coupon);
+  freightChip.hidden=!freightDiscount;freightChip.textContent='− '+brl(freightDiscount);
+
   if (couponPicker.open) setPickerTotal('Total do pedido: ' + brl(total));
   $('[data-action="place"]').disabled = !count || submitting || Boolean(draft.receipt);
 }
@@ -167,10 +182,15 @@ function sheet(title, markup) {
 }
 function showAddress() {
   const content=$('#address').content.firstElementChild.cloneNode(true);
-  content.setAttribute('role','group');content.removeAttribute('aria-modal');
+  const saved = defaultShippingAddress();
   openDialog('Endereço de entrega',content,true);
-  for (const input of $$('input[name]',content)) {
-    input.value=deliveryAddress?.[input.name] || '';
+  $('[data-address-title]',content).textContent = deliveryAddress || saved.nome ? 'Editar o endereço' : 'Adicionar endereço';
+  $('[data-action="delete-address"]',content).hidden = !deliveryAddress && !saved.nome;
+  $('#default-address',content).checked = Boolean(saved.nome);
+  for (const [uf,name] of Object.entries(states)) $('#estado',content).add(new Option(name,uf));
+  content.addEventListener('submit',event=>{event.preventDefault();saveAddress();});
+  for (const input of $$('[name]',content)) {
+    input.value=(deliveryAddress || saved)[input.name] || '';
     input.addEventListener('input',()=>{input.setCustomValidity('');input.removeAttribute('aria-invalid');});
   }
   const cep=$('#cep',content), status=$('#cep-status',content);
@@ -219,23 +239,27 @@ function showAddress() {
 }
 function saveAddress() {
   const form=activeDialog();
-  const data=Object.fromEntries($$('input[name]',form).map(input=>[input.name,input.value]));
+  const data=Object.fromEntries($$('[name]',form).map(input=>[input.name,input.value]));
   const addr=normalizeAddress(data);
   const errors=addressErrors(addr);
   const cep=$('#cep',form);
   if(cep.dataset.loading){$('#cep-status',form).textContent='Aguarde a consulta do CEP.';cep.focus();return;}
   if(cep.dataset.missing) errors.cep='CEP não encontrado. Revise este campo.';
   let first;
-  for(const input of $$('input[name]',form)){
+  for(const input of $$('[name]',form)){
     const message=errors[input.name] || '';
     input.setCustomValidity(message);
     input.setAttribute('aria-invalid',String(Boolean(message)));
     if(message && !first) first=input;
   }
   if(first){first.focus();first.reportValidity();return;}
+  if ($('#default-address',form).checked) {
+    const {cpf, ...shippingInfo} = addr;
+    sessionStorage.setItem(defaultKey,JSON.stringify(shippingInfo));
+  } else sessionStorage.removeItem(defaultKey);
   deliveryAddress=addr;
   dismiss();render();
-  $('#order-status').textContent='Endereço salvo. Confira o resumo e toque em Fazer pedido.';
+  $('#order-status').textContent='';
 }
 
 function showDone(order){
@@ -312,16 +336,21 @@ document.addEventListener('click',event=>{
   const id=row?.dataset.item;
   switch(action){
     case 'more':updateLine(id,draft.items[id]+1);break;
-    case 'less':updateLine(id,Math.max(1,draft.items[id]-1));break;
+    case 'less':
+      if (draft.items[id] > 1 || window.confirm('Remover esta cor do pedido?')) updateLine(id,draft.items[id]-1);
+      break;
     case 'remove':updateLine(id,0);break;
-    case 'summary':{
-      const panel=$('#breakdown');panel.hidden=!panel.hidden;
-      btn.setAttribute('aria-expanded',String(!panel.hidden));
-      $('svg',btn)?.classList.toggle('rotate-180',panel.hidden);break;
-    }
     case 'shipping':draft.shipping=Number(btn.dataset.index);save();render();break;
     case 'address':showAddress();break;
-    case 'save-address': saveAddress();break;
+    case 'delete-address':
+      if (window.confirm('Excluir este endereço de entrega?')) {
+        sessionStorage.removeItem(defaultKey);deliveryAddress=null;dismiss();render();
+      }
+      break;
+    case 'terms':
+      sheet('Termos de uso e venda','<p>Esta é uma loja de teste. Fazer pedido registra uma simulação. Não há cobrança, emissão de fatura ou envio de produtos.</p>');break;
+    case 'privacy':
+      sheet('Política de privacidade','<p>Apenas o CEP é consultado no ViaCEP. Os dados do endereço ficam nesta aba. O CPF é validado em memória. O pedido de teste registra os itens, o frete, os cupons e a forma de pagamento.</p>');break;
     case 'note':{
       const form=sheet('Adicionar nota','<label class="text-sm">Nota do pedido<textarea maxlength="200" rows="3" placeholder="Ex.: Embalar para presente"></textarea></label><button class="sheet-primary" data-action="save-note">Salvar</button>');
       $('textarea',form).value=note;break;
@@ -358,3 +387,6 @@ document.addEventListener('visibilitychange', () => {
 save();render();
 if (draft.receipt) showDone(draft.receipt);
 else if (draft.attempted) recoverOrder();
+
+const addressBar = $('.billing-address');
+window.addEventListener('scroll',()=>addressBar.classList.toggle('compact',Boolean(deliveryAddress) && window.scrollY>120),{passive:true});

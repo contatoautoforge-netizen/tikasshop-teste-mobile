@@ -3,128 +3,47 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><title>Resumo do pedido · Malas de Viagem Brasil</title>
 <link rel="stylesheet" href="shop.css"><link rel="stylesheet" href="checkout.css"><link rel="icon" href="assets/dermond.webp">
-<script defer src="catalog.js"></script><script defer src="basket.js"></script><link rel="stylesheet" href="coupons.css"><script defer src="coupons.js"></script><script defer src="endereco.js"></script><script defer src="shipping.js"></script><script defer src="checkout.js"></script></head><body><div class="min-h-screen bg-page text-[14px]"><div class="mx-auto max-w-md">
-<header class="fixed left-1/2 top-0 z-40 flex h-12 w-full max-w-md -translate-x-1/2 items-center bg-background shadow-[0_1px_4px_rgba(0,0,0,.08)]"><a aria-label="Voltar" href="./index.html" class="grid h-12 w-11 place-items-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></a><h1 class="flex-1 text-center text-[15px] font-semibold">Resumo do pedido</h1>
-<div class="w-11"></div></header><main class="pb-44 pt-12"><p class="bg-brand-soft px-4 py-2 text-center text-xs font-semibold text-brand">Malas de Viagem Brasil · Pedido de teste · Sem cobrança</p>
-<section class="mt-2 bg-background"><button class="flex w-full items-center justify-between p-4 text-left" data-action="address"><span class="flex items-center gap-2.5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span class="text-sm font-semibold">Endereço de envio</span></span><span class="flex items-center gap-1 text-sm font-semibold text-brand" data-value="address"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>Adicionar endereço</span></button></section><div class="h-[5px]" style="background: repeating-linear-gradient(90deg, rgb(255, 79, 139) 0px, rgb(255, 79, 139) 35%, transparent 35%, transparent 45%, rgb(60, 200, 241) 45%, rgb(60, 200, 241) 80%, transparent 80%, transparent 100%) 0% 0% / 32px 5px;"></div>
-<section class="mt-2 bg-background"><div class="flex items-center justify-between border-b border-muted px-4 py-3">
-<div class="flex items-center gap-2">
-<img width="24" height="24" src="assets/dermond.webp" alt="DerMond" class="rounded-full"><span class="text-[13px] font-semibold" data-value="shop-count">Malas de Viagem Brasil (1 item)</span>
-</div>
-<button class="text-xs text-brand" data-action="note">Adicionar nota ›</button>
-</div>
-<div id="items"></div><div class="px-4 pb-3" id="checkout-coupon"></div></section><section class="mt-2 flex items-center gap-3 bg-background px-4 py-3"><img alt="" class="h-5 w-5 shrink-0 object-contain" src="assets/ticket-C_aRGo7i.png"><span class="flex-1 text-[13px] text-muted-foreground">Desconto nos produtos</span><span class="rounded-full bg-brand px-3 py-[3px] text-xs font-bold text-brand-foreground" data-value="discount">R$ 800,50</span></section><section class="mt-2 bg-background p-4"><button class="flex w-full items-center justify-between" data-action="summary" aria-expanded="true"><span class="text-sm font-bold" data-value="summary-count">Resumo do carrinho (1 item)</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="text-muted-foreground transition-transform "><path d="M18 15l-6-6-6 6"></path></svg></button><div class="mt-3" id="breakdown">
-<p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Subtotal produto</p>
-<div class="mb-1.5 flex justify-between text-[13px]">
-<span class="text-muted-foreground">Preço original</span><span data-value="original">R$ 1.399,99</span>
-</div>
-<div class="mb-3.5 flex justify-between text-[13px] font-medium text-brand">
-<span>Desconto nos produtos</span><span data-value="discount">R$ 800,50</span>
-</div>
-<div id="order-coupon" hidden class="mb-3.5 flex justify-between text-[13px] font-medium text-brand"><span id="order-coupon-label">Cupom aplicado</span><span>−<span data-value="coupon"></span></span></div>
-<div class="mb-1 flex justify-between text-[13px]">
-<span class="text-muted-foreground">Frete</span><span class="font-medium" data-value="shipping">R$ 0,00</span>
-</div>
-<div id="shipping-discount" hidden class="mb-1 flex justify-between text-[13px] text-brand"><span>Cupom de envio</span><span>−<span data-value="freightDiscount"></span></span></div>
-</div>
-<div class="mt-3.5 flex items-end justify-between border-t border-muted pt-3.5">
-<div>
-<p class="text-[15px] font-bold">Total</p>
-<p class="text-[11px] text-muted-foreground">Impostos inclusos</p>
-</div>
-<p class="text-[20px] font-extrabold" data-value="total">R$ 599,49</p>
-</div></section><section class="mt-2 bg-background"><div class="flex items-center gap-2 border-b border-muted px-4 pb-2 pt-3">
-<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg><span class="text-sm font-bold">Método de entrega</span>
-</div>
-<div class="flex flex-col gap-2 px-4 pb-3 pt-2">
+<script defer src="catalog.js"></script><script defer src="basket.js"></script><link rel="stylesheet" href="coupons.css"><script defer src="coupons.js"></script><script defer src="endereco.js"></script><script defer src="shipping.js"></script><script defer src="checkout.js"></script></head><body><div class="billing-page"><div class="billing-shell">
+<header class="billing-header"><a href="./index.html" aria-label="Voltar à loja"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><div><h1>Resumo do pedido</h1><p>Loja de teste · Sem cobrança</p></div></header>
+<main>
+<button type="button" class="billing-address" data-action="address"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><strong data-value="recipient">Endereço de envio</strong><span data-value="address">Adicionar endereço</span></span><i class="billing-arrow" aria-hidden="true"></i></button>
+<section class="billing-products"><div class="billing-shop"><h2 data-value="shop-count"></h2><button data-action="note">Adicionar nota <i class="billing-arrow"></i></button></div>
+<div id="items"></div><details id="delivery-options"><summary><span data-value="delivery-label"></span><span><s data-value="old-fee"></s> <b data-value="netShipping"></b> ›</span></summary><div class="flex flex-col gap-2 px-4 pb-3 pt-2">
 <button class="flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition-colors border-border bg-background" data-action="shipping" data-index="0"><span class="flex min-w-0 flex-1 items-center gap-3"><span class="radio-dot"></span><span class="min-w-0"><span class="block truncate text-[13px] font-bold">JadLog</span><span class="mt-px block truncate text-[11px] text-muted-foreground" data-value="delivery-date">Receba em até 2 dias úteis</span></span></span><span data-value="shipping-price" class="shrink-0 text-sm font-bold">R$ 25,50</span></button><button class="flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition-colors border-border bg-background" data-action="shipping" data-index="1"><span class="flex min-w-0 flex-1 items-center gap-3"><span class="radio-dot"></span><span class="min-w-0"><span class="block truncate text-[13px] font-bold">Sedex-Express</span><span class="mt-px block truncate text-[11px] text-muted-foreground" data-value="delivery-date">Receba em até 4 dias úteis</span></span></span><span data-value="shipping-price" class="shrink-0 text-sm font-bold">R$ 17,50</span></button><button class="flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition-colors border-brand bg-brand-soft" data-action="shipping" data-index="2"><span class="flex min-w-0 flex-1 items-center gap-3"><span class="radio-dot"></span><span class="min-w-0"><span class="block truncate text-[13px] font-bold">Correio</span><span class="mt-px block truncate text-[11px] text-muted-foreground" data-value="delivery-date">Receba em até 7 dias úteis</span></span></span><span data-value="shipping-price" class="shrink-0 text-sm font-bold">R$ 0,00</span></button>
-</div></section><section class="mt-2 bg-background p-4"><h3 class="mb-4 text-sm font-bold">Método de pagamento</h3>
-<label class="flex cursor-pointer items-center gap-3 border-b border-muted py-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="38" height="38" aria-hidden="true" class="text-pix"><path fill="currentColor" d="M11.9,12h-0.68l8.04-8.04c2.62-2.61,6.86-2.61,9.48,0L36.78,12H36.1c-1.6,0-3.11,0.62-4.24,1.76 l-6.8,6.77c-0.59,0.59-1.53,0.59-2.12,0l-6.8-6.77C15.01,12.62,13.5,12,11.9,12z"></path><path fill="currentColor" d="M36.1,36h0.68l-8.04,8.04c-2.62,2.61-6.86,2.61-9.48,0L11.22,36h0.68c1.6,0,3.11-0.62,4.24-1.76 l6.8-6.77c0.59-0.59,1.53-0.59,2.12,0l6.8,6.77C32.99,35.38,34.5,36,36.1,36z"></path><path fill="currentColor" d="M44.04,28.74L38.78,34H36.1c-1.07,0-2.07-0.42-2.83-1.17l-6.8-6.78c-1.36-1.36-3.58-1.36-4.94,0 l-6.8,6.78C13.97,33.58,12.97,34,11.9,34H9.22l-5.26-5.26c-2.61-2.62-2.61-6.86,0-9.48L9.22,14h2.68c1.07,0,2.07-0.42,2.83,1.17 l6.8,6.78c0.68,0.68,1.58,1.02,2.47,1.02s1.79-0.34,2.47-1.02l6.8-6.78C34.03,14.42,35.03,14,36.1,14h2.68l5.26,5.26 C46.65,21.88,46.65,26.12,44.04,28.74z"></path></svg></span><span class="flex-1"><span class="block text-sm font-semibold">Pix</span><span class="mt-0.5 block text-[11px] text-muted-foreground">Pagamento à vista · Oferta exclusiva no Pix</span></span><input class="h-4 w-4 accent-brand" readonly type="radio" checked name="pagamento" id="pix"></label><button class="flex w-full items-center gap-3 border-b border-muted py-3.5 text-left" data-action="card" disabled><span class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-muted text-muted-foreground"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></span><span class="flex-1"><span class="block text-sm font-semibold">Cartão de crédito</span><span class="text-[11px] text-muted-foreground">Indisponível nesta oferta Pix</span><span class="mt-1.5 flex items-center gap-1"><svg width="34" height="22" viewBox="0 0 34 22" xmlns="http://www.w3.org/2000/svg"><rect width="34" height="22" rx="3" fill="#1A1F71"></rect><text x="17" y="15" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold" font-family="Arial,sans-serif" letter-spacing="0.5">VISA</text></svg><svg width="34" height="22" viewBox="0 0 34 22" xmlns="http://www.w3.org/2000/svg"><rect width="34" height="22" rx="3" fill="#252525"></rect><circle cx="13" cy="11" r="7" fill="#EB001B" opacity=".95"></circle><circle cx="21" cy="11" r="7" fill="#F79E1B" opacity=".95"></circle><ellipse cx="17" cy="11" rx="3.2" ry="7" fill="#FF5F00"></ellipse></svg><svg width="34" height="22" viewBox="0 0 34 22" xmlns="http://www.w3.org/2000/svg"><rect width="34" height="22" rx="3" fill="#000"></rect><text x="17" y="15" text-anchor="middle" fill="#FFD700" font-size="10" font-weight="bold" font-family="Arial,sans-serif">elo</text></svg><svg width="34" height="22" viewBox="0 0 34 22" xmlns="http://www.w3.org/2000/svg"><rect width="34" height="22" rx="3" fill="#B12029"></rect><text x="17" y="15" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="bold" font-family="Arial,sans-serif">hiper</text></svg><svg width="34" height="22" viewBox="0 0 34 22" xmlns="http://www.w3.org/2000/svg"><rect width="34" height="22" rx="3" fill="#007BC1"></rect><text x="17" y="15" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="bold" font-family="Arial,sans-serif">AMEX</text></svg></span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="shrink-0 text-border"><path d="M9 18l6-6-6-6"></path></svg></button><label class="flex items-center gap-3 py-3.5 opacity-50"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-muted"><img alt="" class="h-[22px] w-[22px] object-contain" src="assets/ticket-C_aRGo7i.png"></span><span class="flex-1"><span class="block text-sm font-semibold">Boleto Bancário</span><span class="mt-0.5 block text-[11px] text-muted-foreground">Até 2 dias úteis</span></span><input disabled class="h-4 w-4" type="radio" name="pagamento"></label><button class="mt-3 text-xs font-medium text-info" data-action="methods">Ver todos os métodos ›</button></section><p class="px-8 py-5 text-center text-[11px] leading-relaxed text-muted-foreground">Use dados fictícios para testar. A finalização registra os produtos e a forma de pagamento escolhida.</p></main><footer class="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 bg-background shadow-[0_-2px_12px_rgba(0,0,0,.1)]"><div class="flex items-center gap-1.5 bg-brand-soft px-4 py-2"><span class="flex items-center gap-1.5 text-[11px] font-medium text-destructive"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"></path><path d="M22 7H2v5h20V7z"></path><path d="M12 22V7"></path><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"></path></svg>Você está economizando <strong data-value="savings">R$ 800,50</strong> neste pedido</span></div>
-<div class="flex items-center justify-between gap-3 px-4 py-2.5">
-<div class="min-w-0">
-<p class="text-[11px] text-muted-foreground" data-value="footer-count">Total (1 item)</p>
-<p class="text-[19px] font-extrabold leading-tight" data-value="total">R$ 599,49</p>
-</div>
-<button class="shrink-0 rounded-full bg-brand px-7 py-3.5 text-[15px] font-bold text-brand-foreground disabled:opacity-70" data-action="place">Fazer pedido</button>
-</div>
-<p class="px-4 py-1.5 text-center text-xs" id="order-status" role="status"></p></footer>
+</div></details></section>
+<section class="billing-offers"><div id="checkout-coupon"></div></section>
+<section class="billing-summary"><h2>Resumo do pedido</h2>
+<details open><summary><span>Subtotal do produto <i class="billing-caret"></i></span><b data-value="netProduct"></b></summary>
+<div class="billing-fee"><span>Preço original</span><span data-value="original"></span></div>
+<div class="billing-fee"><span>Desconto no produto</span><span class="billing-discount">− <span data-value="discount"></span></span></div>
+<div id="order-coupon" class="billing-fee"><span>Cupons da loja</span><span class="billing-discount">− <span data-value="coupon"></span></span></div></details>
+<details open><summary><span>Subtotal do envio <i class="billing-caret"></i></span><b data-value="netShipping"></b></summary>
+<div class="billing-fee"><span>Taxa de envio</span><span data-value="shipping"></span></div><div class="billing-fee"><span>Desconto de envio</span><span class="billing-discount">− <span data-value="freightDiscount"></span></span></div></details>
+<div class="billing-total"><strong>Total</strong><div><strong data-value="total"></strong><small>Impostos inclusos</small></div></div></section>
+<p class="billing-cashback"><span>Bônus de cashback deste pedido</span><span data-value="cashback"></span></p>
+<section class="billing-methods" aria-labelledby="payment-title"><h2 id="payment-title">Forma de pagamento</h2>
+<label class="billing-method"><img src="assets/cobranca-pix.png" alt=""><span>Pix</span><input id="pix" name="pagamento" type="radio" value="pix" checked></label>
+<button type="button" data-action="card" class="billing-method billing-card" disabled><span class="billing-plus" aria-hidden="true">+</span><span>Cartão de crédito</span><span class="inactive-radio"></span><img class="billing-brands" src="assets/cobranca-bandeiras.png" alt="Mastercard, Visa, Elo e American Express"><small>Indisponível nesta oferta Pix</small></button>
+<label class="billing-method"><img src="assets/cobranca-apple-pay.png" alt=""><span>Apple Pay</span><input name="pagamento" type="radio" disabled></label>
+<details class="billing-all"><summary>Ver todos <i class="billing-arrow"></i></summary><label class="billing-method"><img src="assets/cobranca-google-pay.png" alt=""><span>Google Pay</span><input name="pagamento" type="radio" disabled></label>
+<label class="billing-method"><img src="assets/cobranca-boleto.png" alt=""><span>Boleto</span><input name="pagamento" type="radio" disabled></label>
+</details>
+</section>
+<p class="billing-terms">Ao fazer um pedido, você concorda com os <button type="button" data-action="terms">Termos de uso e venda</button> da Malas de Viagem Brasil e com a <button type="button" data-action="privacy">Política de privacidade</button> da loja.</p>
+</main>
+<footer class="billing-footer"><div class="billing-saving"><img src="assets/cobranca-economia.png" alt=""> Você está economizando <strong data-value="savings"></strong> neste pedido.</div>
+<div class="billing-footer-inner"><div class="billing-footer-total"><span data-value="footer-count"></span><strong aria-live="polite" data-value="total"></strong></div>
+<button type="button" data-action="place"><strong>Fazer pedido</strong><small data-value="button-note">Oferta exclusiva no Pix</small></button>
+<p id="order-status" role="status"></p></div></footer>
 </div></div>
-<template id="line"><div class="border-b border-muted px-4 py-3.5">
-<div class="flex gap-3">
-<div class="h-20 w-20 shrink-0 overflow-hidden rounded-[10px] bg-muted"><img alt="Cj Malas Polipropileno 3 Peças P, M, G Rodas 360 Canadá" class="h-full w-full object-cover" loading="lazy" src="assets/canada-verde.jpg" data-value="image"></div>
-<div class="min-w-0 flex-1">
-<div class="flex items-start justify-between gap-2">
-<h3 class="line-clamp-2 flex-1 text-[13px] font-semibold leading-snug" data-value="name">Cj Malas Polipropileno 3 Peças P, M, G Rodas 360 Canadá</h3>
-<button aria-label="Remover item" class="shrink-0 text-border" data-action="remove"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-</div>
-<div class="mt-1.5 inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5">
-<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted-foreground"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 .49-3.5"></path></svg><span class="text-[10px] font-medium text-muted-foreground">Devolução gratuita</span>
-</div>
-<div class="mt-2 flex items-center justify-between">
-<div class="flex items-center gap-1">
-<span class="text-base font-extrabold text-brand" data-value="price">R$ 599,49</span><span class="text-[11px] text-muted-foreground line-through" data-value="was">R$ 1.399,99</span><span class="rounded-[3px] bg-brand px-1.5 py-px text-[10px] font-bold text-brand-foreground" data-value="percent">57%OFF</span>
-</div>
-<div class="flex items-center overflow-hidden rounded-full border border-border">
-<button aria-label="Diminuir" class="grid h-7 w-[30px] place-items-center border-r border-border text-lg font-light" data-action="less">−</button><span class="px-2.5 text-[13px] font-bold" data-value="quantity">1</span><button aria-label="Aumentar" class="grid h-7 w-[30px] place-items-center border-l border-border text-lg font-bold text-brand" data-action="more">+</button>
-</div>
-</div>
-</div>
-</div>
-<div class="mt-2.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
-<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg><span data-value="delivery-date">Chega em 3 a 7 dias úteis, com envio padrão</span>
-</div>
-</div>
-</template>
-<template id="address"><div class="fixed inset-0 z-[300] bg-page" aria-label="Adicionar o novo endereço" role="dialog" aria-modal="true"><div class="mx-auto flex h-full max-w-md flex-col">
-<div class="flex h-12 shrink-0 items-center border-b border-muted bg-background px-4">
-<button aria-label="Fechar" class="py-2 pr-2" data-action="close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"></path></svg></button><h2 class="mr-7 flex-1 text-center text-[15px] font-bold">Adicionar o novo endereço</h2>
-</div>
-<p class="bg-brand-soft px-4 py-2 text-center text-xs font-semibold text-brand">Malas de Viagem Brasil · Pedido de teste · Sem cobrança</p>
-<div class="flex-1 overflow-y-auto pb-5">
-<div class="px-4 pb-1.5 pt-3"><p class="text-xs font-medium text-muted-foreground">Informações de contato</p></div>
-<div class="bg-background">
-<div class="px-4 py-3 border-b border-muted">
-<label for="nome" class="mb-1 block text-[12px] font-semibold text-foreground">Nome completo</label><input id="nome" placeholder="Ex.: Maria Silva" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="text" name="nome" autocomplete="name" maxlength="100" required>
-</div>
-<div class="border-b border-muted px-4 py-3">
-<label for="telefone" class="mb-1 block text-[12px] font-semibold text-foreground">Número de telefone (WhatsApp)</label><div class="flex items-center gap-2">
-<span class="shrink-0 text-sm font-medium">BR +55</span><span class="h-5 w-px shrink-0 bg-border"></span><input id="telefone" inputmode="numeric" placeholder="Ex.: (11) 98765-4321" class="w-full border-0 bg-transparent p-0 py-2 text-[15px] outline-none placeholder:text-muted-foreground/80" type="tel" name="telefone" autocomplete="tel-national" maxlength="24" required>
-</div>
-</div>
-<div class="px-4 py-3 ">
-<label for="email" class="mb-1 block text-[12px] font-semibold text-foreground">E-mail</label><input id="email" placeholder="Ex.: maria@gmail.com" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="email" name="email" autocomplete="email" maxlength="254" required>
-</div>
-</div>
-<div class="px-4 pb-1.5 pt-3"><p class="text-xs font-medium text-muted-foreground">Informações de endereço</p></div>
-<div class="bg-background">
-<div class="border-b border-muted px-4 py-3">
-<label for="cep" class="mb-1 block text-[12px] font-semibold text-foreground">CEP</label><input id="cep" inputmode="numeric" placeholder="Ex.: 01001-000" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" name="cep" autocomplete="postal-code" maxlength="9" required><p id="cep-status" class="mt-1 text-xs text-muted-foreground" role="status"></p>
-</div>
-<div class="grid grid-cols-2 gap-4 border-b border-muted px-4 py-3">
-<div>
-<label for="estado" class="mb-1 block text-[12px] font-semibold text-foreground">Estado / UF</label><input id="estado" placeholder="Ex.: SP" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand uppercase" name="estado" autocomplete="address-level1" maxlength="2" required>
-</div>
-<div>
-<label for="cidade" class="mb-1 block text-[12px] font-semibold text-foreground">Cidade</label><input id="cidade" placeholder="Ex.: São Paulo" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" name="cidade" autocomplete="address-level2" maxlength="100" required>
-</div>
-</div>
-<div class="px-4 py-3 border-b border-muted">
-<label for="bairro" class="mb-1 block text-[12px] font-semibold text-foreground">Bairro / Distrito</label><input id="bairro" placeholder="Ex.: Centro" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="text" name="bairro" autocomplete="off" maxlength="100" required>
-</div>
-<div class="px-4 py-3 border-b border-muted">
-<label for="endereco" class="mb-1 block text-[12px] font-semibold text-foreground">Endereço (rua, avenida...)</label><input id="endereco" placeholder="Ex.: Rua das Flores" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="text" name="endereco" autocomplete="address-line1" maxlength="180" required>
-</div>
-<div class="px-4 py-3 border-b border-muted">
-<label for="numero" class="mb-1 block text-[12px] font-semibold text-foreground">Número da residência</label><input id="numero" placeholder='Ex.: 123 — escreva "s/n" se não tiver' class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="text" name="numero" autocomplete="off" maxlength="20" required>
-</div>
-<div class="px-4 py-3 ">
-<label for="complemento" class="mb-1 block text-[12px] font-semibold text-foreground">Complemento (opcional)</label><input id="complemento" placeholder="Ex.: Apto 42, Bloco B" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="text" name="complemento" autocomplete="off" maxlength="120">
-</div>
-</div>
-<p class="px-6 py-4 text-center text-xs leading-relaxed text-muted-foreground">Use dados fictícios. O CEP é consultado no ViaCEP. Os demais campos ficam neste navegador durante o teste.</p>
-</div>
-<div class="shrink-0 bg-background px-4 pb-7 pt-3 shadow-[0_-2px_12px_rgba(0,0,0,.08)]"><button class="w-full rounded-full bg-brand py-4 text-base font-bold text-brand-foreground" data-action="save-address">Salvar endereço</button></div>
-</div></div>
-</template>
+<template id="line"><article class="billing-line"><img data-value="image" alt=""><div>
+<h3><span>Black Friday</span> <b data-value="name"></b></h3><p class="line-color" data-value="color"></p><small class="return-tag"><img src="assets/cobranca-devolucao.png" alt=""> Devolução gratuita</small>
+<div class="line-bottom"><div><strong data-value="price"></strong><br><s data-value="was"></s> <em data-value="percent"></em></div>
+<div class="quantity"><button data-action="less" aria-label="Diminuir quantidade">−</button><span data-value="quantity"></span><button data-action="more" aria-label="Aumentar quantidade">+</button></div></div></div></article></template>
+<template id="address"><form class="address-editor" novalidate><header><button type="button" data-action="close" aria-label="Voltar">‹</button><h2 data-address-title></h2><button type="button" data-action="delete-address" aria-label="Excluir endereço"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M9 6V3h6v3M6 7l1 14h10l1-14M10 10v8m4-8v8"/></svg></button></header><div class="address-scroll">
+<h3>Informações de contato</h3><div class="field-card"><input name="nome" id="nome" aria-label="Nome" placeholder="Nome" maxlength="100" autocomplete="name"><div class="phone-field"><span>BR +55</span><input name="telefone" id="telefone" aria-label="Telefone com DDD" placeholder="Telefone com DDD" type="tel" maxlength="24" autocomplete="tel-national"></div><input name="email" id="email" aria-label="E-mail" placeholder="E-mail" type="email" maxlength="254" autocomplete="email"></div><h3>Informações de endereço</h3><div class="field-card"><input name="cep" id="cep" aria-label="CEP" placeholder="CEP" inputmode="numeric" maxlength="9" autocomplete="postal-code"><p id="cep-status" role="status"></p><div class="location-pair"><select name="estado" id="estado" aria-label="Estado"><option value="">Estado</option></select><input name="cidade" id="cidade" aria-label="Cidade" placeholder="Cidade" maxlength="100" autocomplete="address-level2"></div><input name="bairro" id="bairro" aria-label="Bairro" placeholder="Bairro" maxlength="100"><input name="endereco" id="endereco" aria-label="Rua ou avenida" placeholder="Rua ou avenida" maxlength="180" autocomplete="address-line1"><input name="numero" id="numero" aria-label="Número ou s/n" placeholder="Número ou s/n" maxlength="20"><input name="complemento" id="complemento" aria-label="Complemento (opcional)" placeholder="Complemento (opcional)" maxlength="120"></div>
+<h3>Informações fiscais</h3><div class="field-card"><input name="cpf" id="cpf" aria-label="CPF" placeholder="CPF" inputmode="numeric" maxlength="14" autocomplete="off" aria-describedby="cpf-hint"><p id="cpf-hint">Use um CPF fictício neste pedido de teste.</p></div>
+<h3>Configurações</h3><label class="field-card default-setting">Definir como padrão nesta aba<input id="default-address" type="checkbox" role="switch"></label></div>
+<div class="address-save"><p>Ao salvar, seus dados ficam nesta aba. Apenas o CEP é enviado ao ViaCEP.</p><button type="submit" data-action="save-address">Salvar</button></div></form></template>
 <div id="modal"></div>
 </body></html>

@@ -15,3 +15,117 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
 
 
 [data-action=card]:disabled { opacity:.55; cursor:not-allowed; }
+
+.billing-page { --pink:#fe2c55; --ink:#151515; --line:#eee; min-height:100dvh; background:#f5f5f5; color:var(--ink); font:14px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
+.billing-shell { max-width:448px; margin:auto; position:relative; background:#f6f6f6; }
+.billing-shell main { padding-bottom:calc(138px + env(safe-area-inset-bottom)); }
+.billing-header { height:52px; position:sticky; top:0; z-index:4; display:grid; place-items:center; background:#fff; border-bottom:1px solid var(--line); text-align:center; }
+.billing-header a { position:absolute; left:3px; inset-block:0; width:42px; display:grid; place-items:center; }
+.billing-header h1 { font-weight:700; font-size:17px; }
+.billing-header p { font-size:10px; color:#626262; }
+.billing-address { position:sticky; top:52px; z-index:3; width:100%; display:flex; align-items:flex-start; gap:5px; text-align:left; padding:12px 15px 16px; background:#fff; }
+.billing-address:after { content:""; position:absolute; bottom:0; left:0; right:0; height:2px; background:repeating-linear-gradient(130deg,#fa315a 0 18px,#fff 18px 27px,#25c5d4 27px 45px,#fff 45px 54px); }
+.billing-address>svg { margin-top:2px; flex:none; }
+.billing-address>span { flex:1; }
+.billing-address [data-value=address] { display:block; margin-top:5px; }
+.billing-arrow { display:inline-block; width:8px; height:8px; border:solid #777; border-width:1.6px 1.6px 0 0; transform:rotate(45deg); margin-inline:4px 2px; flex:none; }
+.billing-address.compact { padding-block:6px; font-size:11px; color:#666; box-shadow:0 3px 9px #0001; }
+.billing-address.compact:after,.billing-address.compact i { display:none; }
+.billing-address.compact strong { font-weight:400; }
+.billing-address.compact [data-value=address] { display:inline; margin:0; }
+.billing-address.compact [data-value=recipient]:after { content:", "; }
+.billing-products,.billing-offers,.billing-summary,.billing-methods { margin-top:7px; background:white; padding:14px; }
+.billing-shop,.billing-total,.billing-footer-total,.billing-summary summary,.billing-fee,.billing-cashback,.billing-all summary { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.billing-shell h2,.billing-summary summary { font-weight:600; }
+.billing-shop button,.line-color,.billing-total small,.billing-card small,.billing-line s { color:#757575; }
+.billing-shop button { font-size:12px; }
+.billing-line { margin:17px 0; display:grid; grid-template-columns:23% minmax(0,1fr); gap:12px; }
+.billing-line>img { width:100%; aspect-ratio:1; object-fit:contain; }
+.billing-line h3 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#454545; font-size:13px; }
+.billing-line h3 span { background:linear-gradient(110deg,#ee3264,#cf0087); color:white; font-size:9px; border-radius:3px; padding:1px 3px; font-weight:650; }
+.billing-line h3 b { font-weight:400; }
+.line-color { font-size:12px; margin:3px 0; }
+.return-tag { background:#f3f3f3; padding:1px 4px; font-size:10px; }
+.line-bottom { display:flex; align-items:end; justify-content:space-between; margin-top:5px; }
+.line-bottom strong,.billing-discount { color:#cc154b; }
+.line-bottom s,.line-bottom em { font-size:10px; }
+.line-bottom em { background:#fff1f5; font-style:normal; color:#cf1649; }
+.quantity { display:flex; align-items:center; background:#f4f4f4; border-radius:4px; height:27px; }
+.quantity button { width:27px; height:100%; font-size:17px; }
+.quantity span { padding:0 8px; border-inline:1px solid #ddd; }
+.billing-shell summary { cursor:pointer; list-style:none; }
+.billing-shell summary::-webkit-details-marker { display:none; }
+#delivery-options>summary { background:#f0fafa; border-radius:9px; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:10px; font-size:12px; }
+#delivery-options>summary s { color:#888; }
+#delivery-options>summary span:last-child { white-space:nowrap; }
+#delivery-options>div { padding:10px 0 0; }
+.billing-offers { padding-block:8px; }
+.billing-offers .info-coupon>span { border:0; font-weight:600; color:#171717; font-size:13px; }
+.billing-offers .info-coupon img { width:17px; height:17px; }
+.billing-offers .coupon-values { margin-left:auto; display:flex; gap:3px; }
+.coupon-values b { color:#ce164a; background:#fff0f5; border-radius:4px; padding:3px; font-size:11px; }
+.coupon-values b:last-child { background:#e8f9fb; color:#07848b; }
+.billing-offers .info-arrow { margin-left:2px; }
+.billing-summary h2,.billing-methods h2 { margin-bottom:10px; }
+.billing-summary summary { padding:9px 0; }
+.billing-summary summary b { font-weight:500; }
+.billing-fee { padding:7px 0 7px 14px; font-size:12px; }
+.billing-caret { display:inline-block; width:6px; height:6px; border:solid; border-width:1px 1px 0 0; transform:rotate(135deg); margin:0 0 2px 2px; }
+details[open]>summary .billing-caret { transform:rotate(-45deg); margin-bottom:0; }
+.billing-total { border-top:1px solid #ddd; margin-top:6px; padding-top:12px; align-items:start; font-size:16px; }
+.billing-total div { text-align:right; }
+.billing-total small { display:block; font-size:12px; margin-top:4px; }
+.billing-cashback { background:#fff7e3; padding:9px 14px; font-size:13px; }
+.billing-method { display:grid; width:100%; align-items:center; text-align:left; grid-template-columns:30px 1fr 16px; gap:6px; padding:10px 0; }
+.billing-method>img:first-child { width:29px; max-height:22px; object-fit:contain; }
+.billing-method input,.inactive-radio { width:15px; height:15px; accent-color:var(--pink); }
+.inactive-radio { border:1px solid #c3c3c3; border-radius:50%; }
+.billing-plus { text-align:center; background:#f6f6f6; line-height:19px; font-size:18px; }
+.billing-card .billing-brands,.billing-card small { grid-column:2/-1; }
+.billing-card .billing-brands { width:126px; }
+.billing-card small { font-size:11px; }
+.billing-method.billing-card:disabled { opacity:1; color:#333; }
+.billing-all { border-top:1px solid var(--line); margin-top:7px; }
+.billing-all summary { padding-top:14px; font-weight:600; }
+.billing-terms { padding:16px 14px; font-size:12px; color:#383838; }
+.billing-terms button { font-weight:650; color:#171717; }
+.billing-footer { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:min(100%,448px); z-index:5; background:white; padding-bottom:env(safe-area-inset-bottom); border-top:1px solid var(--line); }
+.billing-saving { background:#fff2f5; padding:8px 15px; font-size:11px; color:#d82351; }
+.billing-saving>span { font-size:15px; vertical-align:middle; }
+.billing-footer-inner { padding:9px 15px 13px; }
+.billing-footer-total { font-weight:650; margin-bottom:8px; }
+.billing-footer-total strong { color:var(--pink); font-size:16px; }
+.billing-footer button,.address-save button { background:var(--pink,#fe2c55); border:0; width:100%; border-radius:30px; color:white; height:44px; }
+.billing-footer button strong,.billing-footer button small { display:block; }
+.billing-footer button small { font-size:10px; }
+#order-status:not(:empty) { margin-top:4px; font-size:11px; color:#555; }
+#modal dialog.address-sheet { padding:0; max-width:448px; width:100%; height:100dvh; max-height:100dvh; overflow:hidden; }
+.address-editor { margin:0; height:100%; display:flex; flex-direction:column; font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; background:#f8f8f8; }
+.address-editor header { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; text-align:center; padding-top:env(safe-area-inset-top); flex:none; }
+.address-editor header h2 { font-size:17px; font-weight:700; }
+.address-editor header button { height:48px; display:grid; place-items:center; }
+.address-editor header button:first-child { font-size:30px; }
+.address-scroll { overflow:auto; min-height:0; flex:1; padding:0 8px 12px; }
+.address-scroll h3 { font-weight:600; font-size:13px; color:#737373; margin:15px 7px 7px; }
+.field-card { background:white; border-radius:4px; padding:3px 14px 10px; }
+.field-card input:not([type=checkbox]),#modal .field-card select { width:100%; min-width:0; height:49px; border:0; border-radius:0; border-bottom:1px solid #eee; background:white; color:#191919; padding:0 4px; margin:0; font-size:16px; outline-offset:-2px; }
+.field-card [aria-invalid=true] { border-bottom-color:#d82351!important; }
+.phone-field,.location-pair,.default-setting { display:flex; align-items:center; }
+.phone-field { border-bottom:1px solid #eee; }.phone-field span { white-space:nowrap; color:#888; padding-right:8px; border-right:1px solid #ddd; }
+.phone-field input[name=telefone] { border:none; padding-left:8px; }
+.location-pair { gap:8px; }.location-pair>* { flex:1; }
+#cpf-hint,#cep-status:not(:empty) { margin:6px 0 0; font-size:12px; color:#666; }
+.default-setting { justify-content:space-between; padding:14px; font-weight:600; }
+.default-setting input { appearance:none; width:44px; height:25px; border-radius:20px; background:#b7b7b7; position:relative; }
+.default-setting input:checked { background:#18cbd7; }
+.default-setting input:before { content:""; position:absolute; background:white; top:3px; left:3px; width:19px; height:19px; border-radius:100%; }
+.default-setting input:checked:before { left:22px; }
+.address-save { flex:none; border-top:1px solid #ddd; text-align:center; padding:9px 14px max(13px,env(safe-area-inset-bottom)); }
+.address-save p { font-size:12px; color:#555; margin-bottom:9px; }
+.address-save button { font-weight:650; font-size:16px; }
+
+.return-tag img,.billing-saving img { display:inline-block; width:12px; height:12px; object-fit:contain; vertical-align:-2px; }
+.billing-saving img { width:15px; height:15px; margin-right:3px; }
+.billing-footer button strong { font-weight:600; }
+.billing-offers .info-coupon .coupon-values { margin-inline-start:auto; border:0; padding:0; }
+.billing-offers .info-coupon .info-arrow { margin-left:4px; }
