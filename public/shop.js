@@ -11,6 +11,15 @@ let lastFocus;
 let toastTimer;
 
 let cart = readCart();
+function trackProducts(eventName, contents, valueCents) {
+  try {
+    window.ttq?.track(eventName, {content_type:'product', contents, currency:'BRL', value:valueCents / 100});
+  } catch { /* Tracking must not interrupt a purchase. */ }
+}
+function trackingItem(id, count) {
+  return {content_id:'canada-' + id, content_name:products[id].name, quantity:count, price:catalog.price};
+}
+trackProducts('ViewContent', [{content_id:'canada', content_name:catalog.title, price:catalog.price, quantity:1}], Math.round(catalog.price * 100));
 function renderCoupon() {
   const active = couponIsActive();
   const base = Math.round(catalog.price * 100);
@@ -155,14 +164,18 @@ function openSelection() {
   updateColors();
 }
 function enterCheckout(direct) {
-  const destination = new URL('checkout.html', location.href);
+  const decorated = new URL(one('#checkout-destination').href);
+  const destination = new URL('/checkout', location.href);
   destination.searchParams.set('draft', crypto.randomUUID());
-  for (const [key,value] of Object.entries(visitAttribution)) destination.searchParams.set(key,value);
+  for (const [key,value] of checkoutAttribution(decorated.searchParams)) destination.searchParams.set(key,value);
   if (direct) {
     destination.searchParams.set('catalog', 'canada-v1');
     destination.searchParams.set('item', selectedColor);
     destination.searchParams.set('qty', quantity);
   }
+  const entries = direct ? [[selectedColor, quantity]] : Object.entries(cart);
+  const subtotal = entries.reduce((sum, [, count]) => sum + count * Math.round(catalog.price * 100), 0);
+  trackProducts('InitiateCheckout', entries.map(([id,count]) => trackingItem(id,count)), subtotal - couponDiscount(subtotal,couponIsActive()));
   location.assign(destination);
 }
 
@@ -174,6 +187,7 @@ function finishSelection(buy) {
     return;
   }
   changeCart(selectedColor, quantity);
+  trackProducts('AddToCart', [trackingItem(selectedColor,quantity)], quantity * Math.round(catalog.price * 100));
   notify('Produto adicionado! Clique no carrinho para finalizar sua compra', true);
 }
 
