@@ -318,7 +318,6 @@ document.addEventListener('click', async event => {
       break;
     }
     case 'store': one('#store-profile').scrollIntoView({behavior:'smooth',block:'center'}); break;
-    case 'chat': notify('O chat está indisponível nesta loja de teste.'); break;
     case 'share': case 'protection': showTemplate(button.dataset.action); break;
     case 'copy':
       try { await navigator.clipboard.writeText(location.href); closeDialog(); notify('Link copiado'); }

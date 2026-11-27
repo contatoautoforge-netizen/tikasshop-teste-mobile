@@ -1,7 +1,7 @@
 const couponCardsMarkup = `<article class="offer-ticket offer-shipping">
       <div class="offer-kind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h13v12H9m6-9h4l3 4v5h-2M2 9h6m-6 4h4m9 4h1"/><circle cx="7" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/></svg>Envio</div>
       <div class="offer-details"><h3>R$ 5 de desconto</h3><p>em pedidos acima de R$ 12</p></div>
-      <span class="offer-count">x30</span>
+
       <button type="button" class="offer-claim" id="offer-shipping" data-action="shipping-coupon" aria-label="Resgatar cupom de envio" aria-pressed="false">Resgatar</button>
     </article>
     <article class="offer-ticket offer-product">

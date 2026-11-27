@@ -51,5 +51,5 @@ function addressErrors(input) {
 }
 
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { normalizeAddress, validCpf, validPhone };
+  module.exports = { normalizeAddress, validCpf, validPhone, addressErrors };
 }

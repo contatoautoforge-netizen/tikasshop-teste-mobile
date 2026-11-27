@@ -21,3 +21,5 @@ function deliveryEstimate(method) {
   const date = businessDaysFromToday(method.days).toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
   return 'Receba até ' + date;
 }
+
+if (typeof module !== 'undefined') module.exports = shippingMethods;

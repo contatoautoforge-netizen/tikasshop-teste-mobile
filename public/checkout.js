@@ -11,7 +11,7 @@ if (!params.get('draft')) {
 }
 const direct = params.has('item');
 const entryKey = direct ? 'product-' + params.get('item') + '-' + (params.get('qty') || 1) : 'cart';
-const draftKey = 'canada-checkout:' + (params.get('draft') || entryKey);
+const draftKey = 'canada-venda-pix:' + (params.get('draft') || entryKey);
 const modal = $('#modal');
 const checkoutCoupon = createCouponLabel();
 $('#checkout-coupon').append(checkoutCoupon);
@@ -119,7 +119,6 @@ function render() {
   const label = '('+count+(count === 1 ? ' item)' : ' itens)');
   textAt('shop-count',catalog.store);
   textAt('footer-count','Total '+label);
-  textAt('cashback',String(Math.floor((subtotal-coupon)*3/100)));
   textAt('button-note',shipping-freightDiscount ? 'Oferta exclusiva no Pix' : 'Oferta exclusiva no Pix · Frete grátis');
   textAt('old-fee',freightDiscount ? brl(shipping) : '');
   for (const [name,amount] of Object.entries({original,shipping,discount,coupon,freightDiscount,savings,total,netShipping:shipping-freightDiscount,netProduct:subtotal-coupon})) {
@@ -263,18 +262,10 @@ function saveAddress() {
 }
 
 function showDone(order){
-  if (order.pagamento === 'pix') {
-    if (!Number.isFinite(order.pixExpiresAt)) {
-      order.pixExpiresAt = Date.now() + 24 * 60 * 60 * 1000;
-      save();
-    }
-    showTestPix(order);
-    return;
-  }
-  const box=sheet('Pedido de teste registrado','<p class="text-sm">Teste concluído</p><p class="mt-3 font-bold" data-receipt></p><p class="mt-2 text-sm" data-amount></p><p class="mt-2 text-sm">Guarde o número para identificar este teste. Nenhuma cobrança ou entrega será iniciada.</p><a class="sheet-primary block text-center" href="./index.html">Voltar à loja</a>');
-  $('[data-receipt]',box).textContent=order.numero;
-  $('[data-amount]',box).textContent='Total '+brl(order.total)+' · '+(order.pagamento==='pix'?'Pix':'Cartão em '+order.parcelas+'×');
-  $('#order-status').textContent='Pedido '+order.numero+' · Teste concluído';
+  const url=new URL(location.href);
+  url.hash='pedido='+draft.requestKey;
+  history.replaceState(null,'',url);
+  showOrderPix(order);
 }
 async function orderRequest(body){
   const response=await fetch('/api/pedidos',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Idempotency-Key':draft.requestKey},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
@@ -282,7 +273,7 @@ async function orderRequest(body){
   return {response,result};
 }
 function complete(order){
-  if(!order.numero || order.status!=='teste_registrado') throw new Error('Resposta inesperada.');
+  if(!order.numero || !['processing','pending','paid','refunded','expired','canceled','failed','charged_back'].includes(order.status)) throw new Error('Resposta inesperada.');
   draft.receipt=order;draft.attempted=false;
   const placed=draft.submittedItems || {};
   delete draft.submittedItems;
@@ -296,7 +287,7 @@ function complete(order){
     try{localStorage.setItem(storageKey,JSON.stringify(cart));}catch{}
   }
   deliveryAddress=null;note='';
-  render();showDone(order);
+  render();showDone(order);window.scrollTo(0,0);$('#pix-title').focus({preventScroll:true});
 }
 async function recoverOrder(){
   submitting=true;render();
@@ -321,12 +312,12 @@ async function place(){
   submitting=true;draft.attempted=true;draft.submittedItems={...draft.items};save();render();
   $('#order-status').textContent='Registrando pedido…';
   try{
-    const payload={catalog:'canada-v1',items:draft.submittedItems,shipping:draft.shipping,payment:'pix',installments:1};
+    const payload={catalog:'canada-v1',items:draft.submittedItems,shipping:draft.shipping,payment:'pix',installments:1,expectedTotal:totals().total,address:deliveryAddress,note};
     if (draft.coupon) payload.coupon = productCoupon;
     if (draft.shippingCoupon) payload.shippingCoupon = shippingCoupon;
     const {response,result}=await orderRequest(payload);
     if(response.ok) complete(result);
-    else if(response.status===409 && result.receipt) complete(result.receipt);
+
     else{
       if(response.status>=400 && response.status<500){draft.attempted=false;save();}
       $('#order-status').textContent=result.error || 'Não foi possível registrar o pedido.';
@@ -356,9 +347,9 @@ document.addEventListener('click',event=>{
       }
       break;
     case 'terms':
-      sheet('Termos de uso e venda','<p>Esta é uma loja de teste. Fazer pedido registra uma simulação. Não há cobrança, emissão de fatura ou envio de produtos.</p>');break;
+      sheet('Termos de uso e venda','<p>Ao fazer o pedido, a loja registra os produtos e o endereço e solicita o Pix à KirvusPay pelo valor apresentado. A confirmação do pagamento é feita pelo gateway. O prazo de entrega é estimado em dias úteis.</p>');break;
     case 'privacy':
-      sheet('Política de privacidade','<p>Apenas o CEP é consultado no ViaCEP. Os dados do endereço ficam nesta aba. O CPF é validado em memória. O pedido de teste registra os itens, o frete, os cupons e a forma de pagamento.</p>');break;
+      sheet('Política de privacidade','<p>A Malas de Viagem Brasil registra os itens, a nota e os dados de entrega para atender o pedido. Nome, e-mail, telefone e CPF são enviados à KirvusPay para emitir o Pix. Apenas o CEP é enviado ao ViaCEP. O CPF não é guardado no navegador nem no registro de entrega da loja.</p>');break;
     case 'note':{
       const form=sheet('Adicionar nota','<label class="text-sm">Nota do pedido<textarea maxlength="200" rows="3" placeholder="Ex.: Embalar para presente"></textarea></label><button class="sheet-primary" data-action="save-note">Salvar</button>');
       $('textarea',form).value=note;break;
@@ -392,9 +383,38 @@ window.addEventListener('pageshow', () => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) updateCheckoutEstimates();
 });
-save();render();
-if (draft.receipt) showDone(draft.receipt);
-else if (draft.attempted) recoverOrder();
+async function refreshReceipt(checkGateway) {
+  const button=$('#pix-refresh');
+  button.disabled=true;
+  try {
+    const {response,result}=await orderRequest({consultar:true,atualizar:checkGateway});
+    if (!response.ok || !result.numero) throw new Error();
+    draft.receipt=result;save();showDone(result);
+    $('#pix-feedback').textContent='Situação atualizada.';
+  } catch {
+    $('#pix-feedback').textContent='Não foi possível consultar o pedido. Tente novamente.';
+  } finally {button.disabled=false;}
+}
+$('#pix-refresh').onclick=()=>refreshReceipt(true);
+const receivedKey=new URLSearchParams(location.hash.slice(1)).get('pedido');
+if(receivedKey && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(receivedKey)){
+  if(receivedKey!==draft.requestKey)draft.receipt=null;
+  draft.requestKey=receivedKey;draft.attempted=true;
+  $('.billing-page').hidden=true;$('#pix-screen').hidden=false;
+  if(draft.receipt)showDone(draft.receipt);
+  else {
+    $('#pix-state').textContent='Consultando o pedido';
+    for(const node of $$('.pix-expiry,.pix-deadline,.pix-payment,.pix-help'))node.hidden=true;
+  }
+  refreshReceipt(false);
+}else{
+  save();render();
+  if(draft.receipt)showDone(draft.receipt);
+  else if(draft.attempted)recoverOrder();
+}
+document.addEventListener('visibilitychange',()=>{
+  if (!document.hidden && draft.receipt && !$('#pix-refresh').disabled) refreshReceipt(false);
+});
 
 const addressBar = $('.billing-address');
 window.addEventListener('scroll',()=>addressBar.classList.toggle('compact',Boolean(deliveryAddress) && window.scrollY>120),{passive:true});

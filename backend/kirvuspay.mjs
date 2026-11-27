@@ -26,6 +26,14 @@ export async function createPixCharge({ publicKey, secretKey, apiBase, callbackU
     callbackUrl,
     isStrictWebhookToken: true
   };
+  if (order.quote) {
+    const q = order.quote;
+    payload.products = q.items.map(item => ({ id:'canada-'+item.id, name:q.product+' — '+item.color,
+      quantity:item.quantity, price:item.unitCents/100 }));
+    payload.shippingFee = q.shipping/100;
+    payload.discount = (q.discount+q.freightDiscount)/100;
+    payload.metadata = { orderId:order.identifier, shippingMethod:q.method };
+  }
   const response = await fetchImpl(new URL(endpoint.href.replace(/\/$/, '') + '/gateway/pix/receive'), {
     method: 'POST',
     redirect: 'error',
@@ -37,13 +45,13 @@ export async function createPixCharge({ publicKey, secretKey, apiBase, callbackU
   const data = await response.json();
   const expiresAt = Date.parse(data.pix?.expiresAt);
   if (data.status === 'FAILED' || data.transactionStatus === 'FAILED' || !data.transactionId ||
-      typeof data.pix?.code !== 'string' || !data.pix.code.trim() || !Number.isFinite(expiresAt) ||
-      typeof data.webhookToken !== 'string' || !data.webhookToken) {
+      typeof data.pix?.code !== 'string' || !data.pix.code.trim()) {
     throw new Error('A KirvusPay não retornou uma cobrança Pix válida.');
   }
   return {
     transactionId: data.transactionId, totalCents: order.totalCents,
-    code: data.pix.code, expiresAt, webhookTokenHash: tokenDigest(data.webhookToken)
+    code: data.pix.code, expiresAt: Number.isFinite(expiresAt) ? expiresAt : null,
+    webhookTokenHash: typeof data.webhookToken === 'string' && data.webhookToken ? tokenDigest(data.webhookToken) : null
   };
 }
 

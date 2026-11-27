@@ -4,7 +4,7 @@
   "rewrites": [
     {
       "source": "/api/pedidos",
-      "destination": "https://pedidos-tikasshop-teste.kaiozera2323.chatgpt.site/api/pedidos"
+      "destination": "https://kaio-conferencia-pix.vercel.app/api/vendas"
     }
   ],
   "headers": [

@@ -1,0 +1,90 @@
+let pixTimer;
+function displayDeadline(expiresAt) {
+  const deadline = new Date(expiresAt);
+  const date = deadline.toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'});
+  const hour = deadline.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  const time = document.getElementById('pix-deadline');
+  time.dateTime = deadline.toISOString();
+  time.textContent = date + ', ' + hour;
+  clearInterval(pixTimer);
+  function tick() {
+    const seconds = Math.max(0,Math.ceil((expiresAt - Date.now()) / 1000));
+    const parts = [Math.floor(seconds / 3600),Math.floor(seconds / 60) % 60,seconds % 60];
+    document.getElementById('pix-countdown').textContent = parts.map(n => String(n).padStart(2,'0')).join(':');
+    if (seconds === 0) {
+      clearInterval(pixTimer);
+      document.getElementById('pix-state').textContent = 'Código expirado';
+      document.getElementById('pix-copy').disabled = true;
+      document.getElementById('pix-qr').hidden = true;
+      document.getElementById('pix-toggle').hidden = true;
+      document.getElementById('pix-copy-status').textContent = 'O prazo deste Pix terminou.';
+    }
+  }
+  pixTimer = setInterval(tick,1000);
+  tick();
+}
+
+document.getElementById('pix-toggle').addEventListener('click',event => {
+  const canvas = document.getElementById('pix-qr');
+  canvas.hidden = !canvas.hidden;
+  event.currentTarget.setAttribute('aria-expanded',String(!canvas.hidden));
+  event.currentTarget.textContent = canvas.hidden ? 'Mostrar QR Code' : 'Ocultar QR Code';
+});
+
+function drawOrderCode(code) {
+  const qr = qrcode(0,'M');
+  qr.addData(code,'Byte');
+  qr.make();
+  const canvas = document.getElementById('pix-qr');
+  const modules = qr.getModuleCount(), margin = 4, scale = 6;
+  canvas.width = canvas.height = (modules + 2*margin) * scale;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#000';
+  for (let y=0; y<modules; y++) {
+    for (let x=0; x<modules; x++) {
+      if (qr.isDark(y,x)) ctx.fillRect((x+margin)*scale,(y+margin)*scale,scale,scale);
+    }
+  }
+}
+function showOrderPix(order) {
+  clearInterval(pixTimer);
+  const labels={processing:'Confirmando a emissão do Pix',pending:'Aguardando o pagamento',paid:'Pagamento confirmado',failed:'Emissão recusada',expired:'Código expirado',canceled:'Pedido cancelado',refunded:'Pagamento estornado',charged_back:'Pagamento contestado'};
+  const pending=order.status==='pending' && Boolean(order.code);
+  const timed=pending && Number.isFinite(order.pixExpiresAt);
+  document.getElementById('pix-state').textContent=labels[order.status] || 'Consultando o pedido';
+  document.getElementById('pix-amount').textContent=brl(order.total);
+  document.getElementById('pix-reference').textContent='Pedido '+order.numero;
+  document.querySelector('.pix-payment').hidden=!pending;
+  document.querySelector('.pix-help').hidden=!pending;
+  document.querySelector('.pix-expiry').hidden=!timed;
+  document.querySelector('.pix-deadline').hidden=!timed;
+  document.getElementById('pix-code').value=pending?order.code:'';
+  document.getElementById('pix-copy').disabled=!pending;
+  document.getElementById('pix-toggle').hidden=!pending;
+  if (pending) drawOrderCode(order.code);
+  if (timed) displayDeadline(order.pixExpiresAt);
+  document.querySelector('.billing-page').hidden=true;
+  document.getElementById('pix-screen').hidden=false;
+  document.title='Pedido · Malas de Viagem Brasil';
+}
+
+document.getElementById('pix-copy').addEventListener('click',async () => {
+  const field = document.getElementById('pix-code');
+  const status = document.getElementById('pix-copy-status');
+  try {
+    await navigator.clipboard.writeText(field.value);
+  } catch {
+    field.focus();
+    field.select();
+    field.setSelectionRange(0,field.value.length);
+    try {
+      if (!document.execCommand('copy')) throw new Error('copy');
+    } catch {
+      status.textContent = 'Código selecionado. Use a opção Copiar do seu celular.';
+      return;
+    }
+  }
+  status.textContent = 'Código Pix copiado.';
+});

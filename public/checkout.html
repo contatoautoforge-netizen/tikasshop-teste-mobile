@@ -2,9 +2,9 @@
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex"><title>Resumo do pedido · Malas de Viagem Brasil</title>
-<link rel="stylesheet" href="shop.css"><link rel="stylesheet" href="checkout.css"><link rel="icon" href="assets/dermond.webp">
-<script defer src="catalog.js"></script><script defer src="basket.js"></script><link rel="stylesheet" href="coupons.css"><script defer src="coupons.js"></script><script defer src="endereco.js"></script><script defer src="shipping.js"></script><script defer src="vendor/qrcode-generator/qrcode.js"></script><script defer src="pix-teste.js"></script><script defer src="checkout.js"></script></head><body><div class="billing-page"><div class="billing-shell">
-<header class="billing-header"><a href="./index.html" aria-label="Voltar à loja"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><div><h1>Resumo do pedido</h1><p>Loja de teste · Sem cobrança</p></div></header>
+<link rel="stylesheet" href="shop.css"><link rel="stylesheet" href="checkout.css">
+<script defer src="catalog.js"></script><script defer src="precos.js"></script><script defer src="basket.js"></script><link rel="stylesheet" href="coupons.css"><script defer src="coupons.js"></script><script defer src="endereco.js"></script><script defer src="shipping.js"></script><script defer src="vendor/qrcode-generator/qrcode.js"></script><script defer src="pix-pedido.js"></script><script defer src="checkout.js"></script></head><body><div class="billing-page"><div class="billing-shell">
+<header class="billing-header"><a href="./index.html" aria-label="Voltar à loja"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 12H4m7-7-7 7 7 7"/></svg></a><div><h1>Resumo do pedido</h1><p>Malas de Viagem Brasil · Pix via KirvusPay</p></div></header>
 <main>
 <button type="button" class="billing-address" data-action="address"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg><span><strong data-value="recipient">Endereço de envio</strong><span data-value="address">Adicionar endereço</span></span><i class="billing-arrow" aria-hidden="true"></i></button>
 <section class="billing-products"><div class="billing-shop"><h2 data-value="shop-count"></h2><button data-action="note">Adicionar nota <i class="billing-arrow"></i></button></div>
@@ -20,7 +20,7 @@
 <details open><summary><span>Subtotal do envio <i class="billing-caret"></i></span><b data-value="netShipping"></b></summary>
 <div class="billing-fee"><span>Taxa de envio</span><span data-value="shipping"></span></div><div class="billing-fee"><span>Desconto de envio</span><span class="billing-discount">− <span data-value="freightDiscount"></span></span></div></details>
 <div class="billing-total"><strong>Total</strong><div><strong data-value="total"></strong><small>Impostos inclusos</small></div></div></section>
-<p class="billing-cashback"><span>Bônus de cashback deste pedido</span><span data-value="cashback"></span></p>
+
 <section class="billing-methods" aria-labelledby="payment-title"><h2 id="payment-title">Forma de pagamento</h2>
 <label class="billing-method"><img src="assets/cobranca-pix.png" alt=""><span>Pix</span><input id="pix" name="pagamento" type="radio" value="pix" checked></label>
 <button type="button" data-action="card" class="billing-method billing-card" disabled><span class="billing-plus" aria-hidden="true">+</span><span>Cartão de crédito</span><span class="inactive-radio"></span><img class="billing-brands" src="assets/cobranca-bandeiras.png" alt="Mastercard, Visa, Elo e American Express"><small>Indisponível nesta oferta Pix</small></button>
@@ -37,14 +37,14 @@
 <p id="order-status" role="status"></p></div></footer>
 </div></div>
 <template id="line"><article class="billing-line"><img data-value="image" alt=""><div>
-<h3><span>Black Friday</span> <b data-value="name"></b></h3><p class="line-color" data-value="color"></p><small class="return-tag"><img src="assets/cobranca-devolucao.png" alt=""> Devolução gratuita</small>
+<h3><span>Black Friday</span> <b data-value="name"></b></h3><p class="line-color" data-value="color"></p>
 <div class="line-bottom"><div><strong data-value="price"></strong><br><s data-value="was"></s> <em data-value="percent"></em></div>
 <div class="quantity"><button data-action="less" aria-label="Diminuir quantidade">−</button><span data-value="quantity"></span><button data-action="more" aria-label="Aumentar quantidade">+</button></div></div></div></article></template>
 <template id="address"><form class="address-editor" novalidate><header><button type="button" data-action="close" aria-label="Voltar">‹</button><h2 data-address-title></h2><button type="button" data-action="delete-address" aria-label="Excluir endereço"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18M9 6V3h6v3M6 7l1 14h10l1-14M10 10v8m4-8v8"/></svg></button></header><div class="address-scroll">
 <h3>Informações de contato</h3><div class="field-card"><input name="nome" id="nome" aria-label="Nome" placeholder="Nome" maxlength="100" autocomplete="name"><div class="phone-field"><span>BR +55</span><input name="telefone" id="telefone" aria-label="Telefone com DDD" placeholder="Telefone com DDD" type="tel" maxlength="24" autocomplete="tel-national"></div><input name="email" id="email" aria-label="E-mail" placeholder="E-mail" type="email" maxlength="254" autocomplete="email"></div><h3>Informações de endereço</h3><div class="field-card"><input name="cep" id="cep" aria-label="CEP" placeholder="CEP" inputmode="numeric" maxlength="9" autocomplete="postal-code"><p id="cep-status" role="status"></p><div class="location-pair"><select name="estado" id="estado" aria-label="Estado"><option value="">Estado</option></select><input name="cidade" id="cidade" aria-label="Cidade" placeholder="Cidade" maxlength="100" autocomplete="address-level2"></div><input name="bairro" id="bairro" aria-label="Bairro" placeholder="Bairro" maxlength="100"><input name="endereco" id="endereco" aria-label="Rua ou avenida" placeholder="Rua ou avenida" maxlength="180" autocomplete="address-line1"><input name="numero" id="numero" aria-label="Número ou s/n" placeholder="Número ou s/n" maxlength="20"><input name="complemento" id="complemento" aria-label="Complemento (opcional)" placeholder="Complemento (opcional)" maxlength="120"></div>
-<h3>Informações fiscais</h3><div class="field-card"><input name="cpf" id="cpf" aria-label="CPF" placeholder="CPF" inputmode="numeric" maxlength="14" autocomplete="off" aria-describedby="cpf-hint"><p id="cpf-hint">Use um CPF fictício neste pedido de teste.</p></div>
+<h3>Informações fiscais</h3><div class="field-card"><input name="cpf" id="cpf" aria-label="CPF" placeholder="CPF" inputmode="numeric" maxlength="14" autocomplete="off" aria-describedby="cpf-hint"><p id="cpf-hint">Informe o CPF do pagador para a cobrança pela KirvusPay.</p></div>
 <h3>Configurações</h3><label class="field-card default-setting">Definir como padrão nesta aba<input id="default-address" type="checkbox" role="switch"></label></div>
-<div class="address-save"><p>Ao salvar, seus dados ficam nesta aba. Apenas o CEP é enviado ao ViaCEP.</p><button type="submit" data-action="save-address">Salvar</button></div></form></template>
+<div class="address-save"><p>Ao fazer o pedido, os dados de entrega são registrados pela loja e os dados do pagador seguem para a KirvusPay.</p><button type="submit" data-action="save-address">Salvar</button></div></form></template>
 <main id="pix-screen" class="pix-screen" hidden aria-labelledby="pix-title">
   <header class="pix-header">
     <a href="./index.html" aria-label="Voltar à loja"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="m15 4-8 8 8 8"/></svg></a>
@@ -59,17 +59,17 @@
       <p class="pix-deadline">Prazo <time id="pix-deadline"></time></p>
     </section>
     <section class="pix-payment" aria-label="Código Pix">
-      <div class="pix-brand"><img src="assets/cobranca-pix.png" alt="">Pix</div>
+      <div class="pix-brand"><img src="assets/cobranca-pix.png" alt="">Pix · KirvusPay</div>
       <input id="pix-code" aria-label="Código Pix Copia e Cola" readonly spellcheck="false">
       <button type="button" id="pix-copy"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2" y="6" width="11" height="12" rx="2"/><path d="M7 6V3.5A1.5 1.5 0 0 1 8.5 2h8A1.5 1.5 0 0 1 18 3.5v8a1.5 1.5 0 0 1-1.5 1.5H13"/></svg>Copiar</button>
       <p id="pix-copy-status" role="status"></p>
     </section>
-    <p class="pix-path">Para acessar esta página no app, abra <strong>Loja</strong> &gt; <strong>Pedidos</strong> &gt; <strong>Sem pagamento</strong> &gt; <strong>Visualizar o código</strong></p>
+    <p class="pix-path" id="pix-reference"></p><button type="button" id="pix-refresh">Atualizar situação do pedido</button><p id="pix-feedback" role="status"></p>
     <section class="pix-help">
       <h2>Como fazer pagamentos com Pix?</h2>
-      <p>Copie o código de pagamento acima, selecione Pix no seu app de internet ou de banco e cole o código.</p>
-      <div class="pix-test-note">Simulação sem cobrança. <button type="button" id="pix-toggle" aria-controls="pix-qr" aria-expanded="false">Mostrar QR Code</button></div>
-      <canvas id="pix-qr" hidden aria-label="QR Code Pix de teste deste pedido" role="img"></canvas>
+      <p>Confira o valor e o recebedor no aplicativo do seu banco antes de confirmar. Copie o código de pagamento acima, selecione Pix no seu app de internet ou de banco e cole o código.</p>
+      <div class="pix-test-note"><button type="button" id="pix-toggle" aria-controls="pix-qr" aria-expanded="false">Mostrar QR Code</button></div>
+      <canvas id="pix-qr" hidden aria-label="QR Code Pix deste pedido" role="img"></canvas>
     </section>
   </div>
 </main>
