@@ -1,6 +1,7 @@
 const one = (selector, root = document) => root.querySelector(selector);
 const all = (selector, root = document) => [...root.querySelectorAll(selector)];
 const overlay = one('#overlay');
+const couponPicker = one('#coupon-picker');
 const gallery = one('#gallery');
 const slide = gallery.firstElementChild.cloneNode(true);
 const money = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
@@ -20,15 +21,35 @@ function renderCoupon() {
   one('#installment-total').textContent = money.format(price);
   one('#purchase-price').textContent = money.format(price) + (discount ? ' com cupom' : '');
   one('#coupon-label').textContent = active ? 'Cupom aplicado' : 'Desconto de R$ 80';
-  one('#offer-coupon').textContent = active ? 'Resgatado' : 'Resgatar';
   const shippingActive = shippingCouponIsActive();
-  const shippingButton = one('#offer-shipping');
-  shippingButton.textContent = shippingActive ? 'Resgatado' : 'Resgatar';
-  shippingButton.setAttribute('aria-pressed', String(shippingActive));
-  for (const button of all('[data-action="coupon"]')) button.setAttribute('aria-pressed', String(active));
+  for (const button of all('.offer-claim')) {
+    const shipping = button.dataset.action === 'shipping-coupon';
+    const claimed = shipping ? shippingActive : active;
+    button.textContent = claimed ? 'Resgatado' : 'Resgatar';
+    button.setAttribute('aria-label', (claimed ? 'Cupom resgatado' : 'Resgatar cupom') + (shipping ? ' de envio' : ' de produto'));
+    button.setAttribute('aria-pressed', String(claimed));
+  }
 }
 renderCoupon();
 window.addEventListener('pageshow', renderCoupon);
+
+function openCouponPicker() {
+  const tickets = all('#offer-strip .offer-ticket').map(ticket => {
+    const copy = ticket.cloneNode(true);
+    one('.offer-claim',copy).removeAttribute('id');
+    return copy;
+  });
+  one('.picker-tickets',couponPicker).replaceChildren(...tickets);
+  couponPicker.showModal();
+  document.body.style.overflow = 'hidden';
+}
+couponPicker.addEventListener('close', () => {
+  one('.picker-tickets',couponPicker).replaceChildren();
+  document.body.style.overflow = overlay.firstChild ? 'hidden' : '';
+});
+couponPicker.addEventListener('click', event => {
+  if (event.target === couponPicker) couponPicker.close();
+});
 
 function updateDeliveryEstimate() {
   const format = new Intl.DateTimeFormat('pt-BR', {weekday:'short', day:'numeric', month:'short'});
@@ -225,6 +246,14 @@ function openCart() {
       totalRow.append(element('span','','Total dos produtos'),element('strong','',money.format((subtotalCents - discount) / 100)));
       panel.append(couponRow,totalRow);
     }
+    if (shippingCouponIsActive()) {
+      const rates = shippingMethods.map(method => {
+        const fee = method.cents - shippingCouponDiscount(subtotalCents,method.cents,true);
+        return method.name + (fee ? ' ' + money.format(fee / 100) : ' grátis');
+      });
+      panel.append(element('p','mt-2 text-sm font-bold','Frete com cupom'),
+        element('p','text-xs text-muted-foreground',rates.join(' · ')));
+    }
     panel.append(control('checkout','mt-3 block w-full rounded-full bg-brand py-3 text-center text-sm font-bold text-brand-foreground','Finalizar compra'));
   }
   openDialog(root);
@@ -275,6 +304,8 @@ document.addEventListener('click', async event => {
   event.preventDefault();
   const index = Number(button.dataset.index);
   switch (button.dataset.action) {
+    case 'choose-coupon': openCouponPicker(); break;
+    case 'close-offers': couponPicker.close(); break;
     case 'next-offer': {
       const strip = one('#offer-strip');
       strip.scrollTo({left:strip.scrollLeft < (strip.scrollWidth - strip.clientWidth) / 2 ? strip.scrollWidth : 0, behavior:'smooth'});
@@ -341,7 +372,7 @@ document.addEventListener('click', async event => {
   }
 });
 document.addEventListener('keydown', event => {
-  if (!overlay.firstChild) return;
+  if (couponPicker.open || !overlay.firstChild) return;
   if (event.key === 'Escape') closeDialog();
   if (event.key !== 'Tab') return;
   const controls = all('button, a[href], video[controls]',overlay);
