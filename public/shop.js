@@ -5,10 +5,8 @@ const gallery = one('#gallery');
 const slide = gallery.firstElementChild.cloneNode(true);
 const money = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
 const sectionIds = ['ofertas', 'videos', 'opinioes', 'descricao', 'recomendacoes'];
-const offerEnds = Date.now() + 1190000;
-let selectedColor = 0;
+let selectedColor = null;
 let quantity = 1;
-let purchaseMode = false;
 let lastFocus;
 let toastTimer;
 
@@ -21,7 +19,7 @@ function renderCoupon() {
   one('#monthly-price').textContent = money.format(price / 12);
   one('#installment-total').textContent = money.format(price);
   one('#purchase-price').textContent = money.format(price) + (discount ? ' com cupom' : '');
-  one('#coupon-label').textContent = active ? 'Cupom aplicado' : 'Desconto de até R$ 15';
+  one('#coupon-label').textContent = active ? 'Cupom aplicado' : 'Desconto de R$ 80';
   one('#offer-coupon').textContent = active ? 'Aplicado' : 'Usar';
   for (const button of all('[data-action="coupon"]')) button.setAttribute('aria-pressed', String(active));
 }
@@ -103,7 +101,7 @@ function closeDialog() {
 }
 
 function updateColors() {
-  const variant = catalog.variants[selectedColor];
+  const variant = catalog.variants[selectedColor ?? 0];
   for (const button of all('[data-action="color"]')) {
     const active = Number(button.dataset.index) === selectedColor;
     button.setAttribute('aria-pressed', String(active));
@@ -113,7 +111,8 @@ function updateColors() {
   }
   if (one('[data-testid="sheet-add-to-cart"]', overlay)) {
     one('img', overlay).src = variant.images[0];
-    one('p span.font-normal', overlay).textContent = variant.name;
+    one('[data-selected-label]', overlay).textContent = selectedColor === null ? 'Selecione uma cor' : variant.name;
+    for (const button of all('.selection-actions button', overlay)) button.disabled = selectedColor === null;
   }
 }
 
@@ -141,41 +140,35 @@ function updateCounter() {
 }
 gallery.addEventListener('scroll', updateCounter, {passive:true});
 
-function updateClock() {
-  const clock = one('[data-clock]',overlay);
-  if (!clock) return;
-  const seconds = Math.max(0, Math.ceil((offerEnds - Date.now()) / 1000));
-  clock.textContent = '00:' + String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
-}
 function setQuantity(value) {
-  quantity = Math.max(1,value);
+  quantity = Math.min(99999,Math.max(1,value));
   const base = Math.round(catalog.price * 100) * quantity;
   const discount = couponDiscount(base, couponIsActive());
-  one('[data-selection-label]',overlay).textContent = discount ? 'Total com cupom' : 'Total';
+  one('[data-sheet-coupon]',overlay).textContent = discount ? 'Cupom aplicado' : 'Desconto de R$ 80';
+  one('[data-selection-total]',overlay).textContent = money.format((base - discount) / 100) + (discount ? ' com cupom' : '');
   one('[data-selection-price]',overlay).textContent = money.format((base - discount) / 100);
   one('[data-action="decrease"]',overlay).nextElementSibling.textContent = quantity;
 }
-function openSelection(buy) {
-  purchaseMode = buy;
+function openSelection() {
   showTemplate('selection');
   setQuantity(1);
   updateColors();
-  updateClock();
-  one('[data-action="confirm"]',overlay).textContent = buy ? 'Comprar agora' : 'Adicionar ao carrinho';
 }
 function enterCheckout(direct) {
   const destination = new URL('checkout.html', location.href);
   destination.searchParams.set('draft', crypto.randomUUID());
   if (direct) {
+    destination.searchParams.set('catalog', 'canada-v1');
     destination.searchParams.set('item', selectedColor);
     destination.searchParams.set('qty', quantity);
   }
   location.assign(destination);
 }
 
-function finishSelection() {
+function finishSelection(buy) {
+  if (selectedColor === null) return;
   closeDialog();
-  if (purchaseMode) {
+  if (buy) {
     enterCheckout(true);
     return;
   }
@@ -221,7 +214,7 @@ function openCart() {
     if (couponIsActive()) {
       const discount = couponDiscount(subtotalCents, true);
       const couponRow = element('div','mt-2 flex justify-between text-sm text-brand');
-      couponRow.append(element('span','',discount ? 'Cupom aplicado' : 'Cupom válido acima de R$ 80'),element('span','',discount ? '−'+money.format(discount / 100) : ''));
+      couponRow.append(element('span','','Cupom aplicado'),element('span','',discount ? '−'+money.format(discount / 100) : ''));
       const totalRow = element('div','mt-2 flex justify-between font-bold');
       totalRow.append(element('span','','Total dos produtos'),element('strong','',money.format((subtotalCents - discount) / 100)));
       panel.append(couponRow,totalRow);
@@ -279,6 +272,7 @@ document.addEventListener('click', async event => {
     case 'coupon':
       sessionStorage.setItem(couponKey, productCoupon);
       renderCoupon();
+      if (one('[data-sheet-coupon]', overlay)) setQuantity(quantity);
       notify('Cupom aplicado. O desconto já está no botão Compre.');
       break;
     case 'bookmark': {
@@ -294,12 +288,12 @@ document.addEventListener('click', async event => {
       try { await navigator.clipboard.writeText(location.href); closeDialog(); notify('Link copiado'); }
       catch { window.prompt('Copiar link',location.href); }
       break;
-    case 'select': case 'buy': openSelection(button.dataset.action === 'buy'); break;
+    case 'select': case 'buy': openSelection(); break;
     case 'close': closeDialog(); break;
     case 'color': selectColor(index,!overlay.contains(button)); break;
     case 'increase': setQuantity(quantity + 1); break;
     case 'decrease': setQuantity(quantity - 1); break;
-    case 'confirm': finishSelection(); break;
+    case 'confirm': case 'confirm-buy': finishSelection(button.dataset.action === 'confirm-buy'); break;
     case 'zoom': one('img',showTemplate('zoom')).src = one('img',button).src; break;
     case 'video': openVideo(index); break;
     case 'description': toggleDescription(button); break;
@@ -310,7 +304,6 @@ document.addEventListener('click', async event => {
       button.hidden = true;
       break;
     case 'cart': openCart(); break;
-    case 'add-related': changeCart(catalog.variants.length + index,1); break;
     case 'cart-more': case 'cart-less': case 'remove': {
       const id = button.closest('[data-id]').dataset.id;
       const delta = button.dataset.action === 'remove' ? -cart[id] : button.dataset.action === 'cart-more' ? 1 : -1;
@@ -336,7 +329,6 @@ window.addEventListener('scroll',() => { backTop.hidden = window.scrollY <= 600;
 window.addEventListener('storage',event => {
   if (event.key === storageKey) { cart = readCart(); updateBadge(); }
 });
-setInterval(updateClock,1000);
 updateBadge();
 
 window.addEventListener('pageshow', () => { cart = readCart(); updateBadge(); });

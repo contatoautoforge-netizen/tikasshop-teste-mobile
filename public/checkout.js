@@ -11,9 +11,7 @@ if (!params.get('draft')) {
 }
 const direct = params.has('item');
 const entryKey = direct ? 'product-' + params.get('item') + '-' + (params.get('qty') || 1) : 'cart';
-const draftKey = 'bloom-checkout:' + (params.get('draft') || entryKey);
-const firstOffer = catalog.variants.length + catalog.related.length;
-const desired = [1,1,1];
+const draftKey = 'canada-checkout:' + (params.get('draft') || entryKey);
 const modal = $('#modal');
 let note = '';
 let deliveryAddress = null;
@@ -24,7 +22,7 @@ function positive(n) { return Number.isSafeInteger(n) && n > 0 && n <= 99999; }
 function initialDraft() {
   const id = Number(params.get('item'));
   const qty = Number(params.get('qty') || 1);
-  const selected = direct && Number.isInteger(id) && id >= 0 && id < catalog.variants.length && positive(qty) ? {[id]:qty} : {};
+  const selected = direct && params.get('catalog') === 'canada-v1' && Number.isInteger(id) && id >= 0 && id < catalog.variants.length && positive(qty) ? {[id]:qty} : {};
   let saved = {};
   try { saved = JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch {}
   const entries = direct || saved.receipt ? saved.items || selected : readCart();
@@ -108,9 +106,9 @@ function render() {
   }
   $('#order-coupon').hidden = !draft.coupon || !count;
   valueNode('coupon').parentElement.hidden = !coupon;
-  $('#order-coupon-label').textContent = coupon ? 'Cupom aplicado' : 'Cupom válido acima de R$ 80';
+  $('#order-coupon-label').textContent = 'Cupom aplicado';
   const label = '('+count+(count === 1 ? ' item)' : ' itens)');
-  textAt('shop-count','TikasShop '+label);
+  textAt('shop-count',catalog.store+' '+label);
   textAt('summary-count','Resumo do carrinho '+label);
   textAt('footer-count','Total '+label);
   for (const [name,amount] of Object.entries({original,shipping,discount,coupon,savings,total})) {
@@ -121,12 +119,6 @@ function render() {
     button.setAttribute('aria-pressed',String(active));
     for (const cls of ['bg-brand-soft','border-brand']) button.classList.toggle(cls,active);
     for (const cls of ['bg-background','border-border']) button.classList.toggle(cls,!active);
-  }
-  for (const article of $$('[data-offer]')) {
-    const index = Number(article.dataset.offer);
-    textAt('offer-quantity',desired[index],article);
-    const inCart = draft.items[firstOffer+index] || 0;
-    textAt('offer-count',inCart ? inCart+' no carrinho' : 'Nenhum no carrinho',article);
   }
   if (deliveryAddress) textAt('address',deliveryAddress.endereco+', '+deliveryAddress.numero+' ›');
   $('#pix').checked = !draft.card;
@@ -304,7 +296,7 @@ async function place(){
   submitting=true;draft.attempted=true;draft.submittedItems={...draft.items};save();render();
   $('#order-status').textContent='Registrando pedido…';
   try{
-    const payload={items:draft.submittedItems,shipping:draft.shipping,payment:draft.card?'cartao':'pix',installments:draft.card?draft.installments:1};
+    const payload={catalog:'canada-v1',items:draft.submittedItems,shipping:draft.shipping,payment:draft.card?'cartao':'pix',installments:draft.card?draft.installments:1};
     if (draft.coupon) payload.coupon = productCoupon;
     const {response,result}=await orderRequest(payload);
     if(response.ok) complete(result);
@@ -324,16 +316,10 @@ document.addEventListener('click',event=>{
   const action=btn.dataset.action;
   const row=btn.closest('[data-item]');
   const id=row?.dataset.item;
-  const offer=Number(btn.closest('[data-offer]')?.dataset.offer);
   switch(action){
     case 'more':updateLine(id,draft.items[id]+1);break;
     case 'less':updateLine(id,Math.max(1,draft.items[id]-1));break;
     case 'remove':updateLine(id,0);break;
-    case 'offer-more':case 'offer-less':
-      desired[offer]=Math.max(1,Math.min(999,desired[offer]+(action==='offer-more'?1:-1)));render();break;
-    case 'offer-add':{
-      const key=firstOffer+offer;updateLine(key,(draft.items[key]||0)+desired[offer]);break;
-    }
     case 'summary':{
       const panel=$('#breakdown');panel.hidden=!panel.hidden;
       btn.setAttribute('aria-expanded',String(!panel.hidden));

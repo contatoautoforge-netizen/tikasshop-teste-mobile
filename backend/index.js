@@ -1,4 +1,4 @@
-const productPrices = [9714,9714,9714,9714,9714,9714,407910,267910,29900,48519,2990,5990,2490];
+const previousPrices = [9714,9714,9714,9714,9714,9714,407910,267910,29900,48519,2990,5990,2490];
 const shippingPrices = [2550, 1750, 0];
 const reply = (body, status=200) => Response.json(body, {status,headers:{'Cache-Control':'no-store'}});
 const receipt = row => ({numero:row.order_number,total:row.total_cents,pagamento:row.method,parcelas:row.installments,status:'teste_registrado'});
@@ -15,9 +15,12 @@ async function order(request, db) {
   if(!data || typeof data!=='object' || Array.isArray(data)) return reply({error:'Pedido inválido.'},422);
   const lookup=()=>db.prepare('SELECT order_number,selection,total_cents,method,installments FROM test_orders WHERE request_key=?').bind(key).first();
   if(data.consultar===true){const row=await lookup();return row?reply(receipt(row)):reply({error:'Pedido não encontrado.'},404);}
-  if(Object.keys(data).some(k=>!['items','shipping','payment','installments','coupon'].includes(k))) return reply({error:'Envie apenas a seleção de teste.'},422);
+  if(Object.keys(data).some(k=>!['items','shipping','payment','installments','coupon','catalog'].includes(k))) return reply({error:'Envie apenas a seleção de teste.'},422);
   const {items,shipping,payment,installments,coupon}=data;
-  if(coupon!==undefined && coupon!=='SOFA25') return reply({error:'Cupom inválido.'},422);
+  const luggage = data.catalog === 'canada-v1';
+  if(data.catalog !== undefined && !luggage) return reply({error:'Catálogo inválido.'},422);
+  const productPrices = luggage ? Array(8).fill(59949) : previousPrices;
+  if(coupon!==undefined && coupon!==(luggage ? 'MALAS80' : 'SOFA25')) return reply({error:'Cupom inválido.'},422);
   if(!Number.isInteger(shipping)||shipping<0||shipping>=shippingPrices.length||!['pix','cartao'].includes(payment)||!Number.isInteger(installments)||installments<1||installments>(payment==='pix'?1:12))return reply({error:'Revise as opções.'},422);
   if(!items || typeof items!=='object' || Array.isArray(items)||!Object.keys(items).length || Object.keys(items).length>productPrices.length)return reply({error:'Selecione um produto.'},422);
   let subtotal=0;
@@ -25,9 +28,11 @@ async function order(request, db) {
     if(!/^(0|[1-9]\d*)$/.test(id)||Number(id)>=productPrices.length||!Number.isSafeInteger(qty)||qty<1||qty>99999)return reply({error:'Quantidade inválida.'},422);
     subtotal+=productPrices[id]*qty;
   }
-  const discount=coupon && subtotal>8000 ? Math.min(1500,Math.round(subtotal/4)) : 0;
+  let discount=0;
+  if(coupon && luggage) discount=8000;
+  else if(coupon && subtotal>8000) discount=Math.min(1500,Math.round(subtotal/4));
   const total=subtotal-discount+shippingPrices[shipping];
-  const selection=JSON.stringify({items,shipping,payment,installments,coupon});
+  const selection=JSON.stringify({items,shipping,payment,installments,coupon,catalog:data.catalog});
   const number='TESTE-'+crypto.randomUUID().slice(0,8).toUpperCase()+'-'+crypto.randomUUID().slice(0,8).toUpperCase();
   await db.prepare('INSERT INTO test_orders(request_key,order_number,selection,total_cents,method,installments) VALUES(?,?,?,?,?,?) ON CONFLICT(request_key) DO NOTHING').bind(key,number,selection,total,payment,installments).run();
   const row=await lookup();
