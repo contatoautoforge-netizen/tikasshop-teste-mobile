@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex"><title>Resumo do pedido · Sofá Cama Bloom</title>
+<link rel="stylesheet" href="shop.css"><link rel="stylesheet" href="checkout.css"><link rel="icon" href="assets/favicon.png">
+<script defer src="catalog.js"></script><script defer src="basket.js"></script><script defer src="endereco.js"></script><script defer src="checkout.js"></script></head><body><div class="min-h-screen bg-page text-[14px]"><div class="mx-auto max-w-md">
+<header class="fixed left-1/2 top-0 z-40 flex h-12 w-full max-w-md -translate-x-1/2 items-center bg-background shadow-[0_1px_4px_rgba(0,0,0,.08)]"><a aria-label="Voltar" href="./index.html" class="grid h-12 w-11 place-items-center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg></a><h1 class="flex-1 text-center text-[15px] font-semibold">Resumo do pedido</h1>
+<div class="w-11"></div></header><main class="pb-44 pt-12"><p class="bg-brand-soft px-4 py-2 text-center text-xs font-semibold text-brand">TikasShop · Pedido de teste · Sem cobrança</p>
+<section class="mt-2 bg-background"><button class="flex w-full items-center justify-between p-4 text-left" data-action="address"><span class="flex items-center gap-2.5"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span class="text-sm font-semibold">Endereço de envio</span></span><span class="flex items-center gap-1 text-sm font-semibold text-brand" data-value="address"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>Adicionar endereço</span></button></section><div class="h-[5px]" style="background: repeating-linear-gradient(90deg, rgb(255, 79, 139) 0px, rgb(255, 79, 139) 35%, transparent 35%, transparent 45%, rgb(60, 200, 241) 45%, rgb(60, 200, 241) 80%, transparent 80%, transparent 100%) 0% 0% / 32px 5px;"></div>
+<section class="mt-2 bg-background"><div class="flex items-center justify-between border-b border-muted px-4 py-3">
+<div class="flex items-center gap-2">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="text-muted-foreground"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg><span class="text-[13px] font-semibold" data-value="shop-count">TikasShop (1 item)</span>
+</div>
+<button class="text-xs text-brand" data-action="note">Adicionar nota ›</button>
+</div>
+<div id="items"></div></section><section class="mt-2 flex items-center gap-3 bg-background px-4 py-3"><img alt="" class="h-5 w-5 shrink-0 object-contain" src="assets/ticket-C_aRGo7i.png"><span class="flex-1 text-[13px] text-muted-foreground">Desconto nos produtos</span><span class="rounded-full bg-brand px-3 py-[3px] text-xs font-bold text-brand-foreground" data-value="discount">R$ 313,00</span></section><section class="mt-2 bg-background p-4"><button class="flex w-full items-center justify-between" data-action="summary" aria-expanded="true"><span class="text-sm font-bold" data-value="summary-count">Resumo do carrinho (1 item)</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="text-muted-foreground transition-transform "><path d="M18 15l-6-6-6 6"></path></svg></button><div class="mt-3" id="breakdown">
+<p class="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Subtotal produto</p>
+<div class="mb-1.5 flex justify-between text-[13px]">
+<span class="text-muted-foreground">Preço original</span><span data-value="original">R$ 410,14</span>
+</div>
+<div class="mb-3.5 flex justify-between text-[13px] font-medium text-brand">
+<span>Desconto</span><span data-value="discount">R$ 313,00</span>
+</div>
+<div class="mb-1 flex justify-between text-[13px]">
+<span class="text-muted-foreground">Frete</span><span class="font-medium" data-value="shipping">R$ 0,00</span>
+</div>
+</div>
+<div class="mt-3.5 flex items-end justify-between border-t border-muted pt-3.5">
+<div>
+<p class="text-[15px] font-bold">Total</p>
+<p class="text-[11px] text-muted-foreground">Impostos inclusos</p>
+</div>
+<p class="text-[20px] font-extrabold" data-value="total">R$ 97,14</p>
+</div></section><section class="mt-2 bg-background"><div class="flex items-center gap-2 border-b border-muted px-4 pb-2 pt-3">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg><span class="text-sm font-bold">Método de entrega</span>
+</div>
+<div class="flex flex-col gap-2 px-4 pb-3 pt-2">
+<button class="flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition-colors border-border bg-background" data-action="shipping" data-index="0"><span class="flex min-w-0 flex-1 items-center gap-3"><span class="radio-dot"></span><span class="min-w-0"><span class="block truncate text-[13px] font-bold">JadLog</span><span class="mt-px block truncate text-[11px] text-muted-foreground">Receba em até 2 dias úteis</span></span></span><span class="shrink-0 text-sm font-bold">R$ 25,50</span></button><button class="flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition-colors border-border bg-background" data-action="shipping" data-index="1"><span class="flex min-w-0 flex-1 items-center gap-3"><span class="radio-dot"></span><span class="min-w-0"><span class="block truncate text-[13px] font-bold">Sedex-Express</span><span class="mt-px block truncate text-[11px] text-muted-foreground">Receba em até 4 dias úteis</span></span></span><span class="shrink-0 text-sm font-bold">R$ 17,50</span></button><button class="flex items-center justify-between gap-3 rounded-xl border-2 px-3.5 py-3 text-left transition-colors border-brand bg-brand-soft" data-action="shipping" data-index="2"><span class="flex min-w-0 flex-1 items-center gap-3"><span class="radio-dot"></span><span class="min-w-0"><span class="block truncate text-[13px] font-bold">Correio</span><span class="mt-px block truncate text-[11px] text-muted-foreground">Receba em até 7 dias úteis</span></span></span><span class="shrink-0 text-sm font-bold">R$ 0,00</span></button>
+</div></section><section class="mt-2 bg-background px-4 py-4"><h3 class="mb-3 text-center text-sm font-semibold">Acho que você vai gostar destas ofertas ;)</h3>
+<div class="space-y-3">
+<article class="rounded-lg border border-dashed border-border p-3" data-offer="0"><div class="flex gap-3">
+<img alt="Kit 4 Almofadas Tecido Bouclé 45x45cm" class="h-16 w-16 shrink-0 rounded bg-muted object-cover" src="assets/kit4-almofadas-1-opt.webp"><div class="min-w-0 flex-1">
+<p class="line-clamp-2 text-sm font-semibold leading-snug">Kit 4 Almofadas Tecido Bouclé 45x45cm</p>
+<p class="mt-1 text-xs text-muted-foreground line-through">R$ 299,00</p>
+<p class="text-sm font-bold">R$ 29,90 <span class="font-medium text-success">(R$ 269,10 OFF)</span></p>
+<div class="mt-2 flex items-center justify-between">
+<div class="flex h-8 items-center overflow-hidden rounded-lg bg-muted">
+<button class="h-8 w-8" aria-label="Diminuir Kit 4 Almofadas Tecido Bouclé 45x45cm" data-action="offer-less">-</button><span class="grid h-8 w-8 place-items-center text-xs" data-value="offer-quantity">1</span><button class="h-8 w-8" aria-label="Aumentar Kit 4 Almofadas Tecido Bouclé 45x45cm" data-action="offer-more">+</button>
+</div>
+<span class="text-[11px] text-muted-foreground" data-value="offer-count">Nenhum no carrinho</span>
+</div>
+</div>
+</div>
+<button class="mt-2.5 w-full rounded-md bg-success py-2.5 text-sm font-semibold text-brand-foreground" data-action="offer-add">Adicionar item</button></article><article class="rounded-lg border border-dashed border-border p-3" data-offer="1"><div class="flex gap-3">
+<img alt="[Combo⚡] Chaise / Apoio de pé Bloom Bouclé" class="h-16 w-16 shrink-0 rounded bg-muted object-cover" src="assets/chaise-cinza-1-opt.webp"><div class="min-w-0 flex-1">
+<p class="line-clamp-2 text-sm font-semibold leading-snug">[Combo⚡] Chaise / Apoio de pé Bloom Bouclé</p>
+<p class="mt-1 text-xs text-muted-foreground line-through">R$ 489,00</p>
+<p class="text-sm font-bold">R$ 59,90 <span class="font-medium text-success">(R$ 429,10 OFF)</span></p>
+<div class="mt-2 flex items-center justify-between">
+<div class="flex h-8 items-center overflow-hidden rounded-lg bg-muted">
+<button class="h-8 w-8" aria-label="Diminuir [Combo⚡] Chaise / Apoio de pé Bloom Bouclé" data-action="offer-less">-</button><span class="grid h-8 w-8 place-items-center text-xs" data-value="offer-quantity">1</span><button class="h-8 w-8" aria-label="Aumentar [Combo⚡] Chaise / Apoio de pé Bloom Bouclé" data-action="offer-more">+</button>
+</div>
+<span class="text-[11px] text-muted-foreground" data-value="offer-count">Nenhum no carrinho</span>
+</div>
+</div>
+</div>
+<button class="mt-2.5 w-full rounded-md bg-success py-2.5 text-sm font-semibold text-brand-foreground" data-action="offer-add">Adicionar item</button></article><article class="rounded-lg border border-dashed border-border p-3" data-offer="2"><div class="flex gap-3">
+<img alt="Blindagem Impermeabilizante (protege o tecido)" class="h-16 w-16 shrink-0 rounded bg-muted object-cover" src="assets/blindagem-1-opt.webp"><div class="min-w-0 flex-1">
+<p class="line-clamp-2 text-sm font-semibold leading-snug">Blindagem Impermeabilizante (protege o tecido)</p>
+<p class="mt-1 text-xs text-muted-foreground line-through">R$ 199,00</p>
+<p class="text-sm font-bold">R$ 24,90 <span class="font-medium text-success">(R$ 174,10 OFF)</span></p>
+<div class="mt-2 flex items-center justify-between">
+<div class="flex h-8 items-center overflow-hidden rounded-lg bg-muted">
+<button class="h-8 w-8" aria-label="Diminuir Blindagem Impermeabilizante (protege o tecido)" data-action="offer-less">-</button><span class="grid h-8 w-8 place-items-center text-xs" data-value="offer-quantity">1</span><button class="h-8 w-8" aria-label="Aumentar Blindagem Impermeabilizante (protege o tecido)" data-action="offer-more">+</button>
+</div>
+<span class="text-[11px] text-muted-foreground" data-value="offer-count">Nenhum no carrinho</span>
+</div>
+</div>
+</div>
+<button class="mt-2.5 w-full rounded-md bg-success py-2.5 text-sm font-semibold text-brand-foreground" data-action="offer-add">Adicionar item</button></article>
+</div></section><section class="mt-2 bg-background p-4"><h3 class="mb-4 text-sm font-bold">Método de pagamento</h3>
+<label class="flex cursor-pointer items-center gap-3 border-b border-muted py-3.5"><span class="grid h-10 w-10 shrink-0 place-items-center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="38" height="38" aria-hidden="true" class="text-pix"><path fill="currentColor" d="M11.9,12h-0.68l8.04-8.04c2.62-2.61,6.86-2.61,9.48,0L36.78,12H36.1c-1.6,0-3.11,0.62-4.24,1.76 l-6.8,6.77c-0.59,0.59-1.53,0.59-2.12,0l-6.8-6.77C15.01,12.62,13.5,12,11.9,12z"></path><path fill="currentColor" d="M36.1,36h0.68l-8.04,8.04c-2.62,2.61-6.86,2.61-9.48,0L11.22,36h0.68c1.6,0,3.11-0.62,4.24-1.76 l6.8-6.77c0.59-0.59,1.53-0.59,2.12,0l6.8,6.77C32.99,35.38,34.5,36,36.1,36z"></path><path fill="currentColor" d="M44.04,28.74L38.78,34H36.1c-1.07,0-2.07-0.42-2.83-1.17l-6.8-6.78c-1.36-1.36-3.58-1.36-4.94,0 l-6.8,6.78C13.97,33.58,12.97,34,11.9,34H9.22l-5.26-5.26c-2.61-2.62-2.61-6.86,0-9.48L9.22,14h2.68c1.07,0,2.07-0.42,2.83,1.17 l6.8,6.78c0.68,0.68,1.58,1.02,2.47,1.02s1.79-0.34,2.47-1.02l6.8-6.78C34.03,14.42,35.03,14,36.1,14h2.68l5.26,5.26 C46.65,21.88,46.65,26.12,44.04,28.74z"></path></svg></span><span class="flex-1"><span class="block text-sm font-semibold">Pix</span><span class="mt-0.5 block text-[11px] text-muted-foreground">Pagamento pendente após o registro</span></span><input class="h-4 w-4 accent-brand" readonly type="radio" checked name="pagamento" id="pix"></label><button class="flex w-full items-center gap-3 border-b border-muted py-3.5 text-left" data-action="card"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-muted text-muted-foreground"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></span><span class="flex-1"><span class="block text-sm font-semibold">Cartão de crédito</span><span class="mt-[3px] inline-block rounded-full bg-info px-2 py-0.5 text-[10px] font-bold text-info-foreground" data-value="installments">Sem juros em até 12 parcelas</span><span class="mt-1.5 flex items-center gap-1"><svg width="34" height="22" viewBox="0 0 34 22" xmlns="http://www.w3.org/2000/svg"><rect width="34" height="22" rx="3" fill="#1A1F71"></rect><text x="17" y="15" text-anchor="middle" fill="#fff" font-size="9" font-weight="bold" font-family="Arial,sans-serif" letter-spacing="0.5">VISA</text></svg><svg width="34" height="22" viewBox="0 0 34 22" xmlns="http://www.w3.org/2000/svg"><rect width="34" height="22" rx="3" fill="#252525"></rect><circle cx="13" cy="11" r="7" fill="#EB001B" opacity=".95"></circle><circle cx="21" cy="11" r="7" fill="#F79E1B" opacity=".95"></circle><ellipse cx="17" cy="11" rx="3.2" ry="7" fill="#FF5F00"></ellipse></svg><svg width="34" height="22" viewBox="0 0 34 22" xmlns="http://www.w3.org/2000/svg"><rect width="34" height="22" rx="3" fill="#000"></rect><text x="17" y="15" text-anchor="middle" fill="#FFD700" font-size="10" font-weight="bold" font-family="Arial,sans-serif">elo</text></svg><svg width="34" height="22" viewBox="0 0 34 22" xmlns="http://www.w3.org/2000/svg"><rect width="34" height="22" rx="3" fill="#B12029"></rect><text x="17" y="15" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="bold" font-family="Arial,sans-serif">hiper</text></svg><svg width="34" height="22" viewBox="0 0 34 22" xmlns="http://www.w3.org/2000/svg"><rect width="34" height="22" rx="3" fill="#007BC1"></rect><text x="17" y="15" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="bold" font-family="Arial,sans-serif">AMEX</text></svg></span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="shrink-0 text-border"><path d="M9 18l6-6-6-6"></path></svg></button><label class="flex items-center gap-3 py-3.5 opacity-50"><span class="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-muted"><img alt="" class="h-[22px] w-[22px] object-contain" src="assets/ticket-C_aRGo7i.png"></span><span class="flex-1"><span class="block text-sm font-semibold">Boleto Bancário</span><span class="mt-0.5 block text-[11px] text-muted-foreground">Até 2 dias úteis</span></span><input disabled class="h-4 w-4" type="radio" name="pagamento"></label><button class="mt-3 text-xs font-medium text-info" data-action="methods">Ver todos os métodos ›</button></section><p class="px-8 py-5 text-center text-[11px] leading-relaxed text-muted-foreground">Use dados fictícios para testar. A finalização registra os produtos e a forma de pagamento escolhida.</p></main><footer class="fixed bottom-0 left-1/2 z-40 w-full max-w-md -translate-x-1/2 bg-background shadow-[0_-2px_12px_rgba(0,0,0,.1)]"><div class="flex items-center gap-1.5 bg-brand-soft px-4 py-2"><span class="flex items-center gap-1.5 text-[11px] font-medium text-destructive"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v10H4V12"></path><path d="M22 7H2v5h20V7z"></path><path d="M12 22V7"></path><path d="M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7z"></path><path d="M12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"></path></svg>Você está economizando <strong data-value="discount">R$ 313,00</strong> neste pedido</span></div>
+<div class="flex items-center justify-between gap-3 px-4 py-2.5">
+<div class="min-w-0">
+<p class="text-[11px] text-muted-foreground" data-value="footer-count">Total (1 item)</p>
+<p class="text-[19px] font-extrabold leading-tight" data-value="total">R$ 97,14</p>
+</div>
+<button class="shrink-0 rounded-full bg-brand px-7 py-3.5 text-[15px] font-bold text-brand-foreground disabled:opacity-70" data-action="place">Fazer pedido</button>
+</div>
+<p class="px-4 py-1.5 text-center text-xs" id="order-status" role="status"></p></footer>
+</div></div>
+<template id="line"><div class="border-b border-muted px-4 py-3.5">
+<div class="flex gap-3">
+<div class="h-20 w-20 shrink-0 overflow-hidden rounded-[10px] bg-muted"><img alt="Sofá Cama Bloom 3 Lugares Tecido Bouclé - Sofá na Caixa | Vira cama em 1 segundo, montagem sem ferramentas — Cor: Bouclé Cinza" class="h-full w-full object-cover" loading="lazy" src="assets/bloom-cinza-1.jpg" data-value="image"></div>
+<div class="min-w-0 flex-1">
+<div class="flex items-start justify-between gap-2">
+<h3 class="line-clamp-2 flex-1 text-[13px] font-semibold leading-snug" data-value="name">Sofá Cama Bloom 3 Lugares Tecido Bouclé - Sofá na Caixa | Vira cama em 1 segundo, montagem sem ferramentas — Cor: Bouclé Cinza</h3>
+<button aria-label="Remover item" class="shrink-0 text-border" data-action="remove"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+</div>
+<div class="mt-1.5 inline-flex items-center gap-1 rounded bg-muted px-1.5 py-0.5">
+<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted-foreground"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 .49-3.5"></path></svg><span class="text-[10px] font-medium text-muted-foreground">Devolução gratuita</span>
+</div>
+<div class="mt-2 flex items-center justify-between">
+<div class="flex items-center gap-1">
+<span class="text-base font-extrabold text-brand" data-value="price">R$ 97,14</span><span class="text-[11px] text-muted-foreground line-through" data-value="was">R$ 410,14</span><span class="rounded-[3px] bg-brand px-1.5 py-px text-[10px] font-bold text-brand-foreground" data-value="percent">76%OFF</span>
+</div>
+<div class="flex items-center overflow-hidden rounded-full border border-border">
+<button aria-label="Diminuir" class="grid h-7 w-[30px] place-items-center border-r border-border text-lg font-light" data-action="less">−</button><span class="px-2.5 text-[13px] font-bold" data-value="quantity">1</span><button aria-label="Aumentar" class="grid h-7 w-[30px] place-items-center border-l border-border text-lg font-bold text-brand" data-action="more">+</button>
+</div>
+</div>
+</div>
+</div>
+<div class="mt-2.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="3" width="15" height="13"></rect><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg><span>Chega em 3 a 7 dias úteis, com envio padrão</span>
+</div>
+</div>
+</template>
+<template id="address"><div class="fixed inset-0 z-[300] bg-page" aria-label="Adicionar o novo endereço" role="dialog" aria-modal="true"><div class="mx-auto flex h-full max-w-md flex-col">
+<div class="flex h-12 shrink-0 items-center border-b border-muted bg-background px-4">
+<button aria-label="Fechar" class="py-2 pr-2" data-action="close"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 18l-6-6 6-6"></path></svg></button><h2 class="mr-7 flex-1 text-center text-[15px] font-bold">Adicionar o novo endereço</h2>
+</div>
+<p class="bg-brand-soft px-4 py-2 text-center text-xs font-semibold text-brand">TikasShop · Pedido de teste · Sem cobrança</p>
+<div class="flex-1 overflow-y-auto pb-5">
+<div class="px-4 pb-1.5 pt-3"><p class="text-xs font-medium text-muted-foreground">Informações de contato</p></div>
+<div class="bg-background">
+<div class="px-4 py-3 border-b border-muted">
+<label for="nome" class="mb-1 block text-[12px] font-semibold text-foreground">Nome completo</label><input id="nome" placeholder="Ex.: Maria Silva" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="text" name="nome" autocomplete="name" maxlength="100" required>
+</div>
+<div class="border-b border-muted px-4 py-3">
+<label for="telefone" class="mb-1 block text-[12px] font-semibold text-foreground">Número de telefone (WhatsApp)</label><div class="flex items-center gap-2">
+<span class="shrink-0 text-sm font-medium">BR +55</span><span class="h-5 w-px shrink-0 bg-border"></span><input id="telefone" inputmode="numeric" placeholder="Ex.: (11) 98765-4321" class="w-full border-0 bg-transparent p-0 py-2 text-[15px] outline-none placeholder:text-muted-foreground/80" type="tel" name="telefone" autocomplete="tel-national" maxlength="24" required>
+</div>
+</div>
+<div class="px-4 py-3 ">
+<label for="email" class="mb-1 block text-[12px] font-semibold text-foreground">E-mail</label><input id="email" placeholder="Ex.: maria@gmail.com" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="email" name="email" autocomplete="email" maxlength="254" required>
+</div>
+</div>
+<div class="px-4 pb-1.5 pt-3"><p class="text-xs font-medium text-muted-foreground">Informações de endereço</p></div>
+<div class="bg-background">
+<div class="border-b border-muted px-4 py-3">
+<label for="cep" class="mb-1 block text-[12px] font-semibold text-foreground">CEP</label><input id="cep" inputmode="numeric" placeholder="Ex.: 01001-000" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" name="cep" autocomplete="postal-code" maxlength="9" required><p id="cep-status" class="mt-1 text-xs text-muted-foreground" role="status"></p>
+</div>
+<div class="grid grid-cols-2 gap-4 border-b border-muted px-4 py-3">
+<div>
+<label for="estado" class="mb-1 block text-[12px] font-semibold text-foreground">Estado / UF</label><input id="estado" placeholder="Ex.: SP" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand uppercase" name="estado" autocomplete="address-level1" maxlength="2" required>
+</div>
+<div>
+<label for="cidade" class="mb-1 block text-[12px] font-semibold text-foreground">Cidade</label><input id="cidade" placeholder="Ex.: São Paulo" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" name="cidade" autocomplete="address-level2" maxlength="100" required>
+</div>
+</div>
+<div class="px-4 py-3 border-b border-muted">
+<label for="bairro" class="mb-1 block text-[12px] font-semibold text-foreground">Bairro / Distrito</label><input id="bairro" placeholder="Ex.: Centro" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="text" name="bairro" autocomplete="off" maxlength="100" required>
+</div>
+<div class="px-4 py-3 border-b border-muted">
+<label for="endereco" class="mb-1 block text-[12px] font-semibold text-foreground">Endereço (rua, avenida...)</label><input id="endereco" placeholder="Ex.: Rua das Flores" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="text" name="endereco" autocomplete="address-line1" maxlength="180" required>
+</div>
+<div class="px-4 py-3 border-b border-muted">
+<label for="numero" class="mb-1 block text-[12px] font-semibold text-foreground">Número da residência</label><input id="numero" placeholder='Ex.: 123 — escreva "s/n" se não tiver' class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="text" name="numero" autocomplete="off" maxlength="20" required>
+</div>
+<div class="px-4 py-3 ">
+<label for="complemento" class="mb-1 block text-[12px] font-semibold text-foreground">Complemento (opcional)</label><input id="complemento" placeholder="Ex.: Apto 42, Bloco B" class="w-full border-0 border-b border-input bg-transparent py-2 text-[15px] outline-none transition-colors placeholder:text-muted-foreground/80 focus:border-brand" type="text" name="complemento" autocomplete="off" maxlength="120">
+</div>
+</div>
+<p class="px-6 py-4 text-center text-xs leading-relaxed text-muted-foreground">Use dados fictícios. O CEP é consultado no ViaCEP. Os demais campos ficam neste navegador durante o teste.</p>
+</div>
+<div class="shrink-0 bg-background px-4 pb-7 pt-3 shadow-[0_-2px_12px_rgba(0,0,0,.08)]"><button class="w-full rounded-full bg-brand py-4 text-base font-bold text-brand-foreground" data-action="save-address">Salvar endereço</button></div>
+</div></div>
+</template>
+<div id="modal"></div>
+</body></html>

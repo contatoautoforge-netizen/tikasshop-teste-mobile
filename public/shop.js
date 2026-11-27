@@ -1,0 +1,294 @@
+const one = (selector, root = document) => root.querySelector(selector);
+const all = (selector, root = document) => [...root.querySelectorAll(selector)];
+const overlay = one('#overlay');
+const gallery = one('#gallery');
+const slide = gallery.firstElementChild.cloneNode(true);
+const money = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
+const sectionIds = ['ofertas', 'videos', 'opinioes', 'descricao', 'recomendacoes'];
+const offerEnds = Date.now() + 1190000;
+let selectedColor = 0;
+let quantity = 1;
+let purchaseMode = false;
+let lastFocus;
+let toastTimer;
+
+let cart = readCart();
+
+function element(tag, classes, text) {
+  const node = document.createElement(tag);
+  node.className = classes;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function control(action, classes, text, label) {
+  const button = element('button', classes, text);
+  button.type = 'button';
+  button.dataset.action = action;
+  if (label) button.setAttribute('aria-label', label);
+  return button;
+}
+
+function updateBadge() {
+  const link = one('header [data-action="cart"]');
+  link.querySelector('span')?.remove();
+  const count = Object.values(cart).reduce((sum, amount) => sum + amount, 0);
+  if (count) link.append(element('span', 'absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-brand-foreground', count));
+}
+function changeCart(id, delta) {
+  if (!products[id]) return;
+  const count = (cart[id] || 0) + delta;
+  if (count > 0) cart[id] = count;
+  else delete cart[id];
+  try { localStorage.setItem(storageKey, JSON.stringify(cart)); } catch {}
+  updateBadge();
+}
+
+function notify(message, opensCart = false) {
+  const notice = one('#notice');
+  const box = element('div','fixed bottom-24 left-1/2 z-40 w-full max-w-md -translate-x-1/2 px-4');
+  const classes = 'flex w-full items-center gap-2 rounded-xl bg-toast px-4 py-3 text-left text-[13px] font-semibold text-toast-foreground shadow-lg';
+  const content = opensCart ? control('cart',classes) : element('div',classes);
+  content.append(element('span','min-w-0 flex-1',message));
+  if (opensCart) content.append(one('header [data-action="cart"] svg').cloneNode(true));
+  box.append(content);
+  notice.replaceChildren(box);
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => notice.replaceChildren(), 3200);
+}
+
+function openDialog(node) {
+  if (!overlay.firstChild) lastFocus = document.activeElement;
+  overlay.replaceChildren(node);
+  document.body.style.overflow = 'hidden';
+  const close = all('[data-action="close"]', overlay).at(-1);
+  close?.focus({preventScroll:true});
+}
+function showTemplate(name) {
+  const node = one('#template-' + name).content.firstElementChild.cloneNode(true);
+  openDialog(node);
+  return node;
+}
+function closeDialog() {
+  if (!overlay.firstChild) return;
+  overlay.replaceChildren();
+  document.body.style.overflow = '';
+  lastFocus?.focus({preventScroll:true});
+}
+
+function updateColors() {
+  const variant = catalog.variants[selectedColor];
+  for (const button of all('[data-action="color"]')) {
+    const active = Number(button.dataset.index) === selectedColor;
+    button.setAttribute('aria-pressed', String(active));
+    for (const cls of ['border-2','border-brand','text-brand']) button.classList.toggle(cls, active);
+    button.classList.toggle('border-border', !active);
+    if (overlay.contains(button)) button.classList.toggle('font-bold', active);
+  }
+  const opener = one('[data-testid="open-colors"]');
+  one('img', opener).src = variant.images[0];
+  one('img', opener).alt = variant.name;
+  one('span.block.truncate', opener).textContent = variant.name;
+  if (one('[data-testid="sheet-add-to-cart"]', overlay)) {
+    one('img', overlay).src = variant.images[0];
+    one('p span.font-normal', overlay).textContent = variant.name;
+  }
+}
+
+function selectColor(index, scrollToGallery) {
+  selectedColor = index;
+  const variant = catalog.variants[index];
+  gallery.replaceChildren(...variant.images.map((src, position) => {
+    const button = slide.cloneNode(true);
+    button.setAttribute('aria-label', 'Ampliar imagem ' + (position + 1));
+    const img = one('img', button);
+    img.src = src;
+    img.alt = catalog.title + ' — ' + variant.name;
+    img.loading = position ? 'lazy' : 'eager';
+    img.fetchPriority = position ? 'auto' : 'high';
+    return button;
+  }));
+  gallery.scrollLeft = 0;
+  updateCounter();
+  updateColors();
+  if (scrollToGallery) gallery.scrollIntoView({behavior:'smooth',block:'start'});
+}
+function updateCounter() {
+  const index = Math.round(gallery.scrollLeft / (gallery.clientWidth || 1));
+  gallery.nextElementSibling.textContent = (index + 1) + '/' + gallery.children.length;
+}
+gallery.addEventListener('scroll', updateCounter, {passive:true});
+
+function updateClock() {
+  const clock = one('[data-clock]',overlay);
+  if (!clock) return;
+  const seconds = Math.max(0, Math.ceil((offerEnds - Date.now()) / 1000));
+  clock.textContent = '00:' + String(Math.floor(seconds / 60)).padStart(2,'0') + ':' + String(seconds % 60).padStart(2,'0');
+}
+function setQuantity(value) {
+  quantity = Math.max(1,value);
+  one('[data-action="decrease"]',overlay).nextElementSibling.textContent = quantity;
+}
+function openSelection(buy) {
+  purchaseMode = buy;
+  showTemplate('selection');
+  setQuantity(1);
+  updateColors();
+  updateClock();
+  one('[data-action="confirm"]',overlay).textContent = buy ? 'Comprar agora' : 'Adicionar ao carrinho';
+}
+function enterCheckout(direct) {
+  const destination = new URL('checkout.html', location.href);
+  destination.searchParams.set('draft', crypto.randomUUID());
+  if (direct) {
+    destination.searchParams.set('item', selectedColor);
+    destination.searchParams.set('qty', quantity);
+  }
+  location.assign(destination);
+}
+
+function finishSelection() {
+  closeDialog();
+  if (purchaseMode) {
+    enterCheckout(true);
+    return;
+  }
+  changeCart(selectedColor, quantity);
+  notify('Produto adicionado! Clique no carrinho para finalizar sua compra', true);
+}
+
+function openCart() {
+  one('#notice').replaceChildren();
+  const root = one('#template-protection').content.firstElementChild.cloneNode(true);
+  root.setAttribute('aria-label','Carrinho');
+  const panel = root.lastElementChild;
+  panel.className = 'absolute bottom-0 left-1/2 max-h-[80vh] w-full max-w-md -translate-x-1/2 overflow-y-auto rounded-t-2xl bg-background p-4';
+  const header = panel.firstElementChild;
+  panel.replaceChildren(header);
+  const entries = Object.entries(cart);
+  one('h2',header).textContent = 'Carrinho (' + entries.reduce((s,[,n])=>s+n,0) + ')';
+  if (!entries.length) panel.append(element('p','py-8 text-center text-sm text-muted-foreground','Seu carrinho está vazio'));
+  else {
+    const list = element('ul','mt-3 space-y-3');
+    let total = 0;
+    for (const [id,count] of entries) {
+      const item = products[id];
+      total += count * item.price;
+      const row = element('li','flex gap-3');
+      row.dataset.id = id;
+      const img = element('img','h-20 w-20 shrink-0 rounded-lg object-cover');
+      img.src = item.image;
+      img.alt = item.name;
+      const info = element('div','min-w-0 flex-1');
+      const price = element('p','mt-1 text-sm font-bold text-brand',money.format(item.price) + ' ');
+      price.append(element('span','text-xs font-normal text-muted-foreground line-through',money.format(item.was)));
+      const controls = element('div','mt-1 flex items-center gap-2');
+      const circle = 'grid h-6 w-6 place-items-center rounded-full border border-border';
+      controls.append(control('cart-less',circle,'−','Diminuir'),element('span','text-sm',count),control('cart-more',circle,'+','Aumentar'),control('remove','ml-auto p-1 text-xs text-muted-foreground','Remover'));
+      info.append(element('p','line-clamp-2 text-xs',item.name),price,controls);
+      row.append(img,info);
+      list.append(row);
+    }
+    const subtotal = element('div','mt-4 flex items-center justify-between border-t border-border pt-3');
+    subtotal.append(element('span','text-sm','Subtotal'),element('strong','text-base font-bold',money.format(total)));
+    panel.append(list,subtotal,control('checkout','mt-3 block w-full rounded-full bg-brand py-3 text-center text-sm font-bold text-brand-foreground','Finalizar compra'));
+  }
+  openDialog(root);
+}
+
+function openVideo(index) {
+  const data = catalog.videos[index];
+  const dialog = showTemplate('video');
+  const video = one('video', dialog);
+  video.src = data.video;
+  video.poster = data.thumb;
+  video.muted = true;
+  video.nextElementSibling.textContent = data.name;
+  video.play().catch(() => {});
+}
+
+function toggleDescription(button) {
+  const box = button.previousElementSibling;
+  const expanded = box.firstElementChild.classList.toggle('max-h-44') === false;
+  box.firstElementChild.classList.toggle('overflow-hidden',!expanded);
+  box.lastElementChild.hidden = expanded;
+  button.firstChild.textContent = expanded ? 'Ver menos' : 'Ver mais';
+  button.setAttribute('aria-expanded',String(expanded));
+  one('svg',button).classList.toggle('rotate-180',expanded);
+}
+function toggleAccordion(button) {
+  const opening = button.getAttribute('aria-expanded') !== 'true';
+  for (const item of all('[data-action="accordion"]')) {
+    const expanded = item === button && opening;
+    item.setAttribute('aria-expanded',String(expanded));
+    item.nextElementSibling.hidden = !expanded;
+    one('svg',item).classList.toggle('rotate-180',expanded);
+  }
+}
+function navigateSection(button) {
+  const index = Number(button.dataset.index);
+  for (const tab of all('nav button')) {
+    const active = tab === button;
+    for (const cls of ['border-b-2','border-foreground','font-bold','text-foreground']) tab.classList.toggle(cls,active);
+    tab.classList.toggle('text-muted-foreground',!active);
+  }
+  document.getElementById(sectionIds[index]).scrollIntoView({behavior:'smooth'});
+}
+
+document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+  event.preventDefault();
+  const index = Number(button.dataset.index);
+  switch (button.dataset.action) {
+    case 'share': case 'protection': showTemplate(button.dataset.action); break;
+    case 'copy':
+      try { await navigator.clipboard.writeText(location.href); closeDialog(); notify('Link copiado'); }
+      catch { window.prompt('Copiar link',location.href); }
+      break;
+    case 'select': case 'buy': openSelection(button.dataset.action === 'buy'); break;
+    case 'close': closeDialog(); break;
+    case 'color': selectColor(index,!overlay.contains(button)); break;
+    case 'increase': setQuantity(quantity + 1); break;
+    case 'decrease': setQuantity(quantity - 1); break;
+    case 'confirm': finishSelection(); break;
+    case 'zoom': one('img',showTemplate('zoom')).src = one('img',button).src; break;
+    case 'video': openVideo(index); break;
+    case 'description': toggleDescription(button); break;
+    case 'accordion': toggleAccordion(button); break;
+    case 'section': navigateSection(button); break;
+    case 'reviews':
+      for (const review of all('#opinioes li[hidden]')) review.hidden = false;
+      button.hidden = true;
+      break;
+    case 'cart': openCart(); break;
+    case 'add-related': changeCart(catalog.variants.length + index,1); break;
+    case 'cart-more': case 'cart-less': case 'remove': {
+      const id = button.closest('[data-id]').dataset.id;
+      const delta = button.dataset.action === 'remove' ? -cart[id] : button.dataset.action === 'cart-more' ? 1 : -1;
+      changeCart(id,delta);
+      openCart();
+      break;
+    }
+    case 'checkout': closeDialog(); enterCheckout(false); break;
+    case 'top': window.scrollTo({top:0,behavior:'smooth'}); break;
+  }
+});
+document.addEventListener('keydown', event => {
+  if (!overlay.firstChild) return;
+  if (event.key === 'Escape') closeDialog();
+  if (event.key !== 'Tab') return;
+  const controls = all('button, a[href], video[controls]',overlay);
+  const first = controls[0], last = controls.at(-1);
+  if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+  else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+});
+const backTop = one('#back-top');
+window.addEventListener('scroll',() => { backTop.hidden = window.scrollY <= 600; },{passive:true});
+window.addEventListener('storage',event => {
+  if (event.key === storageKey) { cart = readCart(); updateBadge(); }
+});
+setInterval(updateClock,1000);
+updateBadge();
+
+window.addEventListener('pageshow', () => { cart = readCart(); updateBadge(); });
