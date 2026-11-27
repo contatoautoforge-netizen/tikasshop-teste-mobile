@@ -183,3 +183,22 @@
 .selection-actions button:disabled { opacity:.55; }
 .selection-actions small { display:block; font-size:10px; font-weight:normal; }
 .bf-coupon-note { font-size:9px; font-weight:600; align-self:center; }
+
+.review-heading, .review-meta, .review-chip, .review-byline { display:flex; align-items:center; }
+.review-heading { gap:6px; font-size:16px; font-weight:700; }
+.review-heading b, .review-stars { color:#ffb400; }
+.review-meta { gap:8px 12px; flex-wrap:wrap; margin:10px 0 2px; font-size:11px; color:#696969; }
+.review-chip { gap:4px; padding:4px 8px; border-radius:999px; background:#f4f4f4; color:#252525; }
+.travel-review { padding:14px 0; }
+.review-list li + li { border-top:1px solid #ededed; }
+.review-byline { gap:7px; }
+.review-avatar { display:grid; place-items:center; width:27px; height:27px; border-radius:50%; background:#f6e8e7; color:#754d51; font-size:10px; font-weight:650; }
+.review-list li:nth-child(2) .review-avatar { background:#e7ebf1; color:#46556e; }
+.review-list li:nth-child(3) .review-avatar { background:#eee8f3; color:#685475; }
+.review-byline h3 { font-size:13px; font-weight:650; line-height:1.35; }
+.review-byline p { font-size:11px; line-height:1.45; color:#696969; }
+.review-stars { letter-spacing:1px; }
+.review-unfilled { color:#d4d4d4; }
+.review-copy { margin:7px 0; font-size:14px; line-height:1.4; }
+.review-photo { display:block; border-radius:7px; overflow:hidden; }
+.review-photo img { display:block; width:clamp(90px,28vw,116px); height:auto; aspect-ratio:1; object-fit:cover; }
