@@ -8,6 +8,7 @@ import {pixEventState} from './kirvuspay.mjs';
 const hash = input => createHash('sha256').update(input).digest('hex');
 const orderNumber = key => 'MV-' + hash(key).slice(0,32);
 const terminal = ['charged_back','refunded','paid','expired','canceled','failed'];
+const pixWindowMs = 30 * 60 * 1000;
 const statuses = {PENDING:'pending',COMPLETED:'paid',CANCELED:'canceled',FAILED:'failed',REFUNDED:'refunded',EXPIRED:'expired',CHARGED_BACK:'charged_back'};
 function invalid(message) { throw new RangeError(message); }
 
@@ -46,9 +47,12 @@ export function salesHandler({read,insert,issue,lookup,allowCreation,secret,call
     const flags=await Promise.all(terminal.map(state=>read(base+state)));
     const index=flags.findIndex(Boolean);
     let state=index>=0?terminal[index]:(charge?'pending':'processing');
-    if(state==='pending' && Number.isFinite(charge.expiresAt) && charge.expiresAt<=Date.now())state='expired';
+    // Charges saved before issuedAt was recorded use the original order timestamp.
+    const shopDeadline=charge ? (charge.issuedAt ?? Date.parse(order.createdAt)) + pixWindowMs : null;
+    const pixExpiresAt=charge && Number.isFinite(charge.expiresAt) ? Math.min(shopDeadline,charge.expiresAt) : shopDeadline;
+    if(state==='pending' && pixExpiresAt<=Date.now())state='expired';
     return {numero:order.numero,total:order.quote.total,pagamento:'pix',status:state,
-      code:state==='pending'?charge.code:undefined,pixExpiresAt:charge?.expiresAt || null};
+      code:state==='pending'?charge.code:undefined,pixExpiresAt};
   }
   async function reconcile(base,order,charge) {
     const tx=await lookup(order.numero);
@@ -86,7 +90,7 @@ export function salesHandler({read,insert,issue,lookup,allowCreation,secret,call
       if(!order)return [404,{error:'Pedido não encontrado.'}];
       const charge=await read(base+'pix') || await read(base+'recuperado');
       const saved=await result(base,order,charge);
-      if(saved.status==='processing' || (saved.status==='pending' && body.atualizar===true)){
+      if(saved.status==='processing' || (['pending','expired'].includes(saved.status) && body.atualizar===true)){
         const verified=await reconcile(base,order,charge);
         if(verified)return [200,verified];
       }
@@ -114,6 +118,7 @@ export function salesHandler({read,insert,issue,lookup,allowCreation,secret,call
       if(/HTTP (400|401|403|422)\./.test(error.message))await rememberState(base,'failed');
       return [202,await result(base,order,null)];
     }
+    charge.issuedAt=Date.now();
     await saveOnce(base+'pix',charge);
     return [201,await result(base,order,charge)];
   };

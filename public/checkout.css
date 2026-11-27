@@ -148,8 +148,6 @@ details[open]>summary .billing-caret { transform:rotate(-45deg); margin-bottom:0
 .pix-count { display:inline-flex; align-items:center; gap:1px; background:#f65040; color:white; border-radius:4px; padding:0 5px; font-size:12px; font-weight:650; font-variant-numeric:tabular-nums; }
 .pix-deadline { margin-top:6px; }
 .pix-deadline time { color:#171717; font-weight:550; }
-#pix-no-deadline { margin-top:16px; padding-top:23px; color:#777; font-size:13px; }
-#pix-no-deadline strong { color:#171717; font-weight:550; }
 .pix-payment { margin-top:21px; padding:26px 14px 21px; border-radius:8px; background:white; box-shadow:0 3px 12px #0002; }
 .pix-brand { display:flex; align-items:center; gap:10px; font-size:15px; font-weight:650; }
 .pix-brand img { width:26px; height:18px; object-fit:contain; }

@@ -38,6 +38,17 @@ test('emissão isolada, repetição concorrente e confirmação do mesmo pedido'
   assert.equal((await handle({key:randomUUID(),body:{...body,address:{...buyer,cpf:'11111111111'}}}))[0],422);
   assert.equal((await handle({key,body:{...body,note:'outro pedido'}}))[0],409);
   const record=files.get('vendas/'+a.numero+'/pedido');
+  const savedPix=files.get('vendas/'+a.numero+'/pix');
+  assert.equal(a.pixExpiresAt,savedPix.issuedAt+30*60*1000);
+  assert.equal((await handle({key,body:{consultar:true}}))[1].pixExpiresAt,a.pixExpiresAt);
+  // Legacy charges keep the same deadline when reopened, even without a gateway expiry.
+  delete savedPix.issuedAt;
+  savedPix.expiresAt=null;
+  assert.equal((await handle({key,body:{consultar:true}}))[1].pixExpiresAt,Date.parse(record.createdAt)+30*60*1000);
+  savedPix.expiresAt=Date.now()-1;
+  const expired=(await handle({key,body:{consultar:true}}))[1];
+  assert.equal(expired.status,'expired');
+  assert.equal(expired.code,undefined);
   assert.equal(record.shippingAddress.cep,'01001-000');assert.ok(!JSON.stringify(record).includes(buyer.cpf));
   const receipt=charges.get(a.numero);
   const callback={callback:a.numero,signature:new URL(receipt.url).searchParams.get('assinatura'),

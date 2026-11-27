@@ -1,5 +1,5 @@
 let pixTimer;
-function displayDeadline(expiresAt) {
+function displayDeadline(expiresAt, pending) {
   const deadline = new Date(expiresAt);
   const date = deadline.toLocaleDateString('pt-BR',{day:'numeric',month:'short',year:'numeric'});
   const hour = deadline.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
@@ -7,6 +7,10 @@ function displayDeadline(expiresAt) {
   time.dateTime = deadline.toISOString();
   time.textContent = date + ', ' + hour;
   clearInterval(pixTimer);
+  if (!pending) {
+    document.getElementById('pix-countdown').textContent='00:00:00';
+    return;
+  }
   function tick() {
     const seconds = Math.max(0,Math.ceil((expiresAt - Date.now()) / 1000));
     const parts = [Math.floor(seconds / 3600),Math.floor(seconds / 60) % 60,seconds % 60];
@@ -18,7 +22,9 @@ function displayDeadline(expiresAt) {
       document.getElementById('pix-qr').hidden = true;
       document.getElementById('pix-access').hidden = true;
       document.getElementById('pix-details').hidden = false;
-      document.getElementById('pix-copy-status').textContent = 'O prazo deste Pix terminou.';
+      document.querySelector('.pix-payment').hidden = true;
+      document.querySelector('.pix-help').hidden = true;
+      document.getElementById('pix-code').value = '';
     }
   }
   pixTimer = setInterval(tick,1000);
@@ -53,7 +59,7 @@ function showOrderPix(order) {
   clearInterval(pixTimer);
   const labels={processing:'Confirmando a emissão do Pix',pending:'Aguardando o pagamento',paid:'Pagamento confirmado',failed:'Emissão recusada',expired:'Código expirado',canceled:'Pedido cancelado',refunded:'Pagamento estornado',charged_back:'Pagamento contestado'};
   const pending=order.status==='pending' && Boolean(order.code);
-  const timed=pending && Number.isFinite(order.pixExpiresAt);
+  const timed=(pending || order.status==='expired') && Number.isFinite(order.pixExpiresAt);
   document.getElementById('pix-state').textContent=labels[order.status] || 'Consultando o pedido';
   document.getElementById('pix-amount').textContent=brl(order.total);
   document.getElementById('pix-reference').textContent='Pedido '+order.numero;
@@ -61,14 +67,13 @@ function showOrderPix(order) {
   document.querySelector('.pix-help').hidden=!pending;
   document.querySelector('.pix-expiry').hidden=!timed;
   document.querySelector('.pix-deadline').hidden=!timed;
-  document.getElementById('pix-no-deadline').hidden=!pending || timed;
   document.getElementById('pix-code').value=pending?order.code:'';
   document.getElementById('pix-copy').disabled=!pending;
   document.getElementById('pix-access').hidden=!pending;
   document.getElementById('pix-qr').hidden=!pending;
   document.getElementById('pix-details').hidden=pending && document.getElementById('pix-toggle').getAttribute('aria-expanded')!=='true';
   if (pending) drawOrderCode(order.code);
-  if (timed) displayDeadline(order.pixExpiresAt);
+  if (timed) displayDeadline(order.pixExpiresAt,pending);
   document.querySelector('.billing-page').hidden=true;
   document.getElementById('pix-screen').hidden=false;
   document.title='Código do pagamento · Malas de Viagem Brasil';
