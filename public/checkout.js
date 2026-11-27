@@ -39,6 +39,7 @@ function initialDraft() {
   const entries = direct || saved.receipt ? saved.items || selected : readCart();
   return {
     items:Object.fromEntries(Object.entries(entries).filter(([key,n]) => /^\d+$/.test(key) && products[key] && positive(n))),
+    attribution:saved.attribution || visitAttribution,
     coupon:saved.receipt || saved.attempted ? saved.coupon === true : couponIsActive(),
     shippingCoupon:saved.receipt || saved.attempted ? saved.shippingCoupon === true : shippingCouponIsActive(),
     shipping:[0,1,2].includes(saved.shipping) ? saved.shipping : 2,
@@ -313,6 +314,7 @@ async function place(){
   $('#order-status').textContent='Registrando pedido…';
   try{
     const payload={catalog:'canada-v1',items:draft.submittedItems,shipping:draft.shipping,payment:'pix',installments:1,expectedTotal:totals().total,address:deliveryAddress,note};
+    payload.attribution=draft.attribution;
     if (draft.coupon) payload.coupon = productCoupon;
     if (draft.shippingCoupon) payload.shippingCoupon = shippingCoupon;
     const {response,result}=await orderRequest(payload);
@@ -349,7 +351,7 @@ document.addEventListener('click',event=>{
     case 'terms':
       sheet('Termos de uso e venda','<p>Ao fazer o pedido, a loja registra os produtos e o endereço e solicita o Pix à KirvusPay pelo valor apresentado. A confirmação do pagamento é feita pelo gateway. O prazo de entrega é estimado em dias úteis.</p>');break;
     case 'privacy':
-      sheet('Política de privacidade','<p>A Malas de Viagem Brasil registra os itens, a nota e os dados de entrega para atender o pedido. Nome, e-mail, telefone e CPF são enviados à KirvusPay para emitir o Pix. Apenas o CEP é enviado ao ViaCEP. O CPF não é guardado no navegador nem no registro de entrega da loja.</p>');break;
+      sheet('Política de privacidade','<p>A Malas de Viagem Brasil registra os itens, a nota e os dados de entrega para atender o pedido. Nome, e-mail, telefone e CPF são enviados à KirvusPay para emitir o Pix. Apenas o CEP é enviado ao ViaCEP. O CPF não é guardado no navegador nem no registro de entrega da loja.</p><p>A loja envia à UTMify nome, e-mail, número, itens, valor e situação do pedido, além dos parâmetros do anúncio, para identificar quais campanhas geram vendas.</p>');break;
     case 'note':{
       const form=sheet('Adicionar nota','<label class="text-sm">Nota do pedido<textarea maxlength="200" rows="3" placeholder="Ex.: Embalar para presente"></textarea></label><button class="sheet-primary" data-action="save-note">Salvar</button>');
       $('textarea',form).value=note;break;

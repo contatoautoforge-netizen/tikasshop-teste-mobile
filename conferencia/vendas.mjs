@@ -2,11 +2,12 @@ import {createHmac} from 'node:crypto';
 import {get,put} from '@vercel/blob';
 import {createPixCharge} from '../backend/kirvuspay.mjs';
 import {salesHandler} from '../backend/vendas.mjs';
+import {postUtmOrder} from '../backend/utmify.mjs';
 const apiBase='https://app.kirvuspay.com.br/api/v1';
 const callbackBase='https://kaio-conferencia-pix.vercel.app/api/vendas';
 const publicKey=process.env.KIRVUS_PUBLIC_KEY,secretKey=process.env.KIRVUS_SECRET_KEY;
 const handle=salesHandler({
-  secret:secretKey,callbackBase,
+  secret:secretKey,callbackBase,publishOrder:postUtmOrder,
   async read(path){const item=await get(path+'.json',{access:'private',useCache:false});return item?new Response(item.stream).json():null;},
   insert:(path,value)=>put(path+'.json',JSON.stringify(value),{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'application/json'}),
   async allowCreation(cpf,numero){

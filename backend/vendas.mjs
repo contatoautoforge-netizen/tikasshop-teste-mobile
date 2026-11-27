@@ -4,6 +4,7 @@ import rates from '../public/shipping.js';
 import prices from '../public/precos.js';
 import address from '../public/endereco.js';
 import {pixEventState} from './kirvuspay.mjs';
+import {trackingParameters,utmPayload} from './utmify.mjs';
 
 const hash = input => createHash('sha256').update(input).digest('hex');
 const orderNumber = key => 'MV-' + hash(key).slice(0,32);
@@ -34,14 +35,32 @@ export function quote(body) {
 }
 
 // The private order ID and the gateway reference are distinct. Only the browser holds the retrieval key.
-export function salesHandler({read,insert,issue,lookup,allowCreation,secret,callbackBase}) {
+export function salesHandler({read,insert,issue,lookup,allowCreation,secret,callbackBase,publishOrder}) {
   const sign=id=>createHmac('sha256',secret).update('venda/'+id).digest('hex');
   async function saveOnce(path,value) {
     try {await insert(path,value);return true;}
     catch(e){if(await read(path))return false;throw e;}
   }
   async function rememberState(base,state) {
-    if(terminal.includes(state))await saveOnce(base+state,true);
+    if(terminal.includes(state))await saveOnce(base+state,new Date().toISOString());
+  }
+  async function syncTracking(base,order) {
+    if(!publishOrder || !order.attribution)return;
+    const pendingSent=await read(base+'utm-pendente');
+    if(!pendingSent){
+      await publishOrder(utmPayload(order,null));
+      await saveOnce(base+'utm-pendente',true);
+    }
+    // Reassert payment after a concurrent pending delivery. Both updates use the same remote ID.
+    const paidAt=await read(base+'paid');
+    if(paidAt && (!pendingSent || !await read(base+'utm-pago'))){
+      await publishOrder(utmPayload(order,paidAt));
+      await saveOnce(base+'utm-pago',true);
+    }
+  }
+  async function tryTracking(base,order) {
+    try {await syncTracking(base,order);}
+    catch {console.warn('Sincronização UTMify pendente',order.numero);}
   }
   async function result(base,order,charge) {
     const flags=await Promise.all(terminal.map(state=>read(base+state)));
@@ -77,11 +96,14 @@ export function salesHandler({read,insert,issue,lookup,allowCreation,secret,call
       const charge=await read(base+'pix') || await read(base+'recuperado');
       if(!charge?.webhookTokenHash){
         const verified=await reconcile(base,order,charge);
+        if(verified && ['pending','paid'].includes(verified.status))await syncTracking(base,order);
         return [verified && !(verified.status==='pending' && body.event!=='TRANSACTION_CREATED')?200:503,{}];
       }
       let state;
       try{state=pixEventState(body,charge);}catch{return [403,{}];}
-      await rememberState(base,state);return [200,{}];
+      await rememberState(base,state);
+      if(state==='pending' || state==='paid')await syncTracking(base,order);
+      return [200,{}];
     }
     if(typeof key!=='string' || !/^[a-f\d]{8}(?:-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(key))return [400,{error:'Chave do pedido inválida.'}];
     const numero=orderNumber(key), base='vendas/'+numero+'/';
@@ -92,8 +114,12 @@ export function salesHandler({read,insert,issue,lookup,allowCreation,secret,call
       const saved=await result(base,order,charge);
       if(saved.status==='processing' || (['pending','expired'].includes(saved.status) && body.atualizar===true)){
         const verified=await reconcile(base,order,charge);
-        if(verified)return [200,verified];
+        if(verified){
+          if(['pending','paid'].includes(verified.status))await tryTracking(base,order);
+          return [200,verified];
+        }
       }
+      if(charge && ['pending','paid'].includes(saved.status))await tryTracking(base,order);
       return [200,saved];
     }
     let totals;
@@ -104,7 +130,8 @@ export function salesHandler({read,insert,issue,lookup,allowCreation,secret,call
     if(typeof body.note!=='string' || body.note.length>200)return [422,{error:'Nota do pedido inválida.'}];
     const {cpf,...shippingAddress}=buyer;
     const fingerprint=createHmac('sha256',secret).update(JSON.stringify([totals,buyer,body.note])).digest('hex');
-    const order={numero,createdAt:new Date().toISOString(),quote:totals,shippingAddress,note:body.note,fingerprint};
+    const order={numero,createdAt:new Date().toISOString(),quote:totals,shippingAddress,note:body.note,fingerprint,
+      attribution:trackingParameters(body.attribution)};
     const prior=await read(base+'pedido');
     if(!prior && allowCreation && !await allowCreation(buyer.cpf,numero))return [429,{error:'Muitas emissões em sequência. Aguarde alguns minutos e consulte seus pedidos anteriores.'}];
     if(prior || !await saveOnce(base+'pedido',order)){
@@ -120,6 +147,7 @@ export function salesHandler({read,insert,issue,lookup,allowCreation,secret,call
     }
     charge.issuedAt=Date.now();
     await saveOnce(base+'pix',charge);
+    await tryTracking(base,order);
     return [201,await result(base,order,charge)];
   };
 }

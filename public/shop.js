@@ -157,6 +157,7 @@ function openSelection() {
 function enterCheckout(direct) {
   const destination = new URL('checkout.html', location.href);
   destination.searchParams.set('draft', crypto.randomUUID());
+  for (const [key,value] of Object.entries(visitAttribution)) destination.searchParams.set(key,value);
   if (direct) {
     destination.searchParams.set('catalog', 'canada-v1');
     destination.searchParams.set('item', selectedColor);

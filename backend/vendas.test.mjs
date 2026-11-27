@@ -14,7 +14,9 @@ test('frete e cupons calculados sobre os itens do catálogo',()=>{
 });
 test('emissão isolada, repetição concorrente e confirmação do mesmo pedido',async()=>{
   const files=new Map(),charges=new Map();
+  const events=[];
   const handle=salesHandler({secret:'local-fixture',callbackBase:'https://example.invalid/api',
+    publishOrder:async event=>events.push(event),
     read:async path=>files.get(path),
     insert:async(path,value)=>{if(files.has(path))throw Error('exists');files.set(path,value);},
     lookup:async()=>null,
@@ -28,7 +30,8 @@ test('emissão isolada, repetição concorrente e confirmação do mesmo pedido'
     }
   });
   const key=randomUUID(),key2=randomUUID();
-  await Promise.all([handle({key,body}),handle({key,body})]);
+  const tagged={...body,attribution:{utm_source:'Meta',utm_content:'anuncio-42',cpf:'descartar'}};
+  await Promise.all([handle({key,body:tagged}),handle({key,body:tagged})]);
   const [,a]=await handle({key,body:{consultar:true}});
   const [,b]=await handle({key:key2,body:{...body,items:{5:2},shipping:2,expectedTotal:19980}});
   assert.equal(charges.size,2);assert.notEqual(a.numero,b.numero);assert.notEqual(a.code,b.code);
@@ -54,7 +57,19 @@ test('emissão isolada, repetição concorrente e confirmação do mesmo pedido'
   const callback={callback:a.numero,signature:new URL(receipt.url).searchParams.get('assinatura'),
     body:{event:'TRANSACTION_PAID',token:receipt.token,transaction:{id:receipt.charge.transactionId,amount:112.4,currency:'BRL',paymentMethod:'PIX'}}};
   assert.equal((await handle({...callback,signature:'bad'}))[0],403);
+  assert.ok(events.every(event=>event.status==='waiting_payment'));
   assert.equal((await handle(callback))[0],200);assert.equal((await handle(callback))[0],200);
   assert.equal((await handle({key,body:{consultar:true}}))[1].status,'paid');
   assert.equal((await handle({key:key2,body:{consultar:true}}))[1].status,'pending');
+  const sequence=events.filter(event=>event.orderId===a.numero);
+  assert.deepEqual(sequence.map(event=>event.status),['waiting_payment','paid']);
+  assert.equal(sequence[0].createdAt,sequence[1].createdAt);
+  assert.equal(sequence[0].approvedDate,null);
+  assert.ok(sequence[1].approvedDate);
+  for(const event of sequence){
+    assert.equal(event.trackingParameters.utm_content,'anuncio-42');
+    assert.equal(event.trackingParameters.cpf,undefined);
+    assert.equal(event.commission.totalPriceInCents,11240);
+    assert.ok(!JSON.stringify(event).includes(buyer.cpf));
+  }
 });
