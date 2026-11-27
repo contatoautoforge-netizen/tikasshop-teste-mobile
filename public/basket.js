@@ -10,6 +10,17 @@ const products = [
   {name:'Blindagem Impermeabilizante (protege o tecido)', image:'assets/blindagem-1-opt.webp', price:24.90, was:199}
 ];
 
+const productCoupon = 'SOFA25';
+const couponKey = 'bloom-product-coupon';
+
+function couponIsActive() {
+  return sessionStorage.getItem(couponKey) === productCoupon;
+}
+
+function couponDiscount(subtotalCents, active) {
+  return active && subtotalCents > 8000 ? Math.min(1500, Math.round(subtotalCents / 4)) : 0;
+}
+
 function readCart() {
   try {
     const values = JSON.parse(localStorage.getItem(storageKey) || '{}');

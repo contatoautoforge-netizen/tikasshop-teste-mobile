@@ -15,16 +15,19 @@ async function order(request, db) {
   if(!data || typeof data!=='object' || Array.isArray(data)) return reply({error:'Pedido inválido.'},422);
   const lookup=()=>db.prepare('SELECT order_number,selection,total_cents,method,installments FROM test_orders WHERE request_key=?').bind(key).first();
   if(data.consultar===true){const row=await lookup();return row?reply(receipt(row)):reply({error:'Pedido não encontrado.'},404);}
-  if(Object.keys(data).some(k=>!['items','shipping','payment','installments'].includes(k))) return reply({error:'Envie apenas a seleção de teste.'},422);
-  const {items,shipping,payment,installments}=data;
+  if(Object.keys(data).some(k=>!['items','shipping','payment','installments','coupon'].includes(k))) return reply({error:'Envie apenas a seleção de teste.'},422);
+  const {items,shipping,payment,installments,coupon}=data;
+  if(coupon!==undefined && coupon!=='SOFA25') return reply({error:'Cupom inválido.'},422);
   if(!Number.isInteger(shipping)||shipping<0||shipping>=shippingPrices.length||!['pix','cartao'].includes(payment)||!Number.isInteger(installments)||installments<1||installments>(payment==='pix'?1:12))return reply({error:'Revise as opções.'},422);
   if(!items || typeof items!=='object' || Array.isArray(items)||!Object.keys(items).length || Object.keys(items).length>productPrices.length)return reply({error:'Selecione um produto.'},422);
-  let total=shippingPrices[shipping];
+  let subtotal=0;
   for(const [id,qty] of Object.entries(items)){
     if(!/^(0|[1-9]\d*)$/.test(id)||Number(id)>=productPrices.length||!Number.isSafeInteger(qty)||qty<1||qty>99999)return reply({error:'Quantidade inválida.'},422);
-    total+=productPrices[id]*qty;
+    subtotal+=productPrices[id]*qty;
   }
-  const selection=JSON.stringify({items,shipping,payment,installments});
+  const discount=coupon && subtotal>8000 ? Math.min(1500,Math.round(subtotal/4)) : 0;
+  const total=subtotal-discount+shippingPrices[shipping];
+  const selection=JSON.stringify({items,shipping,payment,installments,coupon});
   const number='TESTE-'+crypto.randomUUID().slice(0,8).toUpperCase()+'-'+crypto.randomUUID().slice(0,8).toUpperCase();
   await db.prepare('INSERT INTO test_orders(request_key,order_number,selection,total_cents,method,installments) VALUES(?,?,?,?,?,?) ON CONFLICT(request_key) DO NOTHING').bind(key,number,selection,total,payment,installments).run();
   const row=await lookup();

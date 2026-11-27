@@ -13,8 +13,20 @@ let lastFocus;
 let toastTimer;
 
 let cart = readCart();
-one('#monthly-price').textContent = money.format(catalog.price / 12);
-one('#purchase-price').textContent = money.format(catalog.price);
+function renderCoupon() {
+  const active = couponIsActive();
+  const base = Math.round(catalog.price * 100);
+  const discount = couponDiscount(base, active);
+  const price = (base - discount) / 100;
+  one('#monthly-price').textContent = money.format(price / 12);
+  one('#installment-total').textContent = money.format(price);
+  one('#purchase-price').textContent = money.format(price) + (discount ? ' com cupom' : '');
+  one('#coupon-label').textContent = active ? 'Cupom aplicado' : 'Desconto de até R$ 15';
+  one('#offer-coupon').textContent = active ? 'Aplicado' : 'Usar';
+  for (const button of all('[data-action="coupon"]')) button.setAttribute('aria-pressed', String(active));
+}
+renderCoupon();
+window.addEventListener('pageshow', renderCoupon);
 
 function updateDeliveryEstimate() {
   const format = new Intl.DateTimeFormat('pt-BR', {weekday:'short', day:'numeric', month:'short'});
@@ -137,6 +149,10 @@ function updateClock() {
 }
 function setQuantity(value) {
   quantity = Math.max(1,value);
+  const base = Math.round(catalog.price * 100) * quantity;
+  const discount = couponDiscount(base, couponIsActive());
+  one('[data-selection-label]',overlay).textContent = discount ? 'Total com cupom' : 'Total';
+  one('[data-selection-price]',overlay).textContent = money.format((base - discount) / 100);
   one('[data-action="decrease"]',overlay).nextElementSibling.textContent = quantity;
 }
 function openSelection(buy) {
@@ -180,10 +196,10 @@ function openCart() {
   if (!entries.length) panel.append(element('p','py-8 text-center text-sm text-muted-foreground','Seu carrinho está vazio'));
   else {
     const list = element('ul','mt-3 space-y-3');
-    let total = 0;
+    let subtotalCents = 0;
     for (const [id,count] of entries) {
       const item = products[id];
-      total += count * item.price;
+      subtotalCents += count * Math.round(item.price * 100);
       const row = element('li','flex gap-3');
       row.dataset.id = id;
       const img = element('img','h-20 w-20 shrink-0 rounded-lg object-cover');
@@ -200,8 +216,17 @@ function openCart() {
       list.append(row);
     }
     const subtotal = element('div','mt-4 flex items-center justify-between border-t border-border pt-3');
-    subtotal.append(element('span','text-sm','Subtotal'),element('strong','text-base font-bold',money.format(total)));
-    panel.append(list,subtotal,control('checkout','mt-3 block w-full rounded-full bg-brand py-3 text-center text-sm font-bold text-brand-foreground','Finalizar compra'));
+    subtotal.append(element('span','text-sm','Subtotal'),element('strong','text-base font-bold',money.format(subtotalCents / 100)));
+    panel.append(list,subtotal);
+    if (couponIsActive()) {
+      const discount = couponDiscount(subtotalCents, true);
+      const couponRow = element('div','mt-2 flex justify-between text-sm text-brand');
+      couponRow.append(element('span','',discount ? 'Cupom aplicado' : 'Cupom válido acima de R$ 80'),element('span','',discount ? '−'+money.format(discount / 100) : ''));
+      const totalRow = element('div','mt-2 flex justify-between font-bold');
+      totalRow.append(element('span','','Total dos produtos'),element('strong','',money.format((subtotalCents - discount) / 100)));
+      panel.append(couponRow,totalRow);
+    }
+    panel.append(control('checkout','mt-3 block w-full rounded-full bg-brand py-3 text-center text-sm font-bold text-brand-foreground','Finalizar compra'));
   }
   openDialog(root);
 }
@@ -251,6 +276,11 @@ document.addEventListener('click', async event => {
   event.preventDefault();
   const index = Number(button.dataset.index);
   switch (button.dataset.action) {
+    case 'coupon':
+      sessionStorage.setItem(couponKey, productCoupon);
+      renderCoupon();
+      notify('Cupom aplicado. O desconto já está no botão Compre.');
+      break;
     case 'bookmark': {
       const saved = button.getAttribute('aria-pressed') !== 'true';
       button.setAttribute('aria-pressed', String(saved));

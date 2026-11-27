@@ -27,9 +27,10 @@ function initialDraft() {
   const selected = direct && Number.isInteger(id) && id >= 0 && id < catalog.variants.length && positive(qty) ? {[id]:qty} : {};
   let saved = {};
   try { saved = JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch {}
-  const entries = direct ? saved.items || selected : readCart();
+  const entries = direct || saved.receipt ? saved.items || selected : readCart();
   return {
     items:Object.fromEntries(Object.entries(entries).filter(([key,n]) => /^\d+$/.test(key) && products[key] && positive(n))),
+    coupon:saved.receipt || saved.attempted ? saved.coupon === true : couponIsActive(),
     shipping:[0,1,2].includes(saved.shipping) ? saved.shipping : 2,
     requestKey:saved.requestKey || crypto.randomUUID(),
     receipt:saved.receipt || null,
@@ -64,7 +65,9 @@ function totals() {
     original += Math.round(products[id].was * 100) * quantity;
   }
   const shipping = count ? shippingMethods[draft.shipping].cents : 0;
-  return {count,original,shipping,discount:original-subtotal,total:subtotal+shipping};
+  const coupon = couponDiscount(subtotal,draft.coupon);
+  const discount = original-subtotal;
+  return {count,original,shipping,discount,coupon,savings:discount+coupon,total:subtotal-coupon+shipping};
 }
 function textAt(name,text,root=document) { valueNode(name,root).textContent = text; }
 
@@ -96,18 +99,21 @@ function render() {
     lines.append(row);
   }
   updateCheckoutEstimates();
-  const {count,original,shipping,discount,total} = totals();
+  const {count,original,shipping,discount,coupon,savings,total} = totals();
   if (!count) {
     const empty = document.createElement('p');
     empty.className = 'p-4 text-sm text-muted-foreground';
     empty.textContent = 'Seu carrinho está vazio.';
     lines.append(empty);
   }
+  $('#order-coupon').hidden = !draft.coupon || !count;
+  valueNode('coupon').parentElement.hidden = !coupon;
+  $('#order-coupon-label').textContent = coupon ? 'Cupom aplicado' : 'Cupom válido acima de R$ 80';
   const label = '('+count+(count === 1 ? ' item)' : ' itens)');
   textAt('shop-count','TikasShop '+label);
   textAt('summary-count','Resumo do carrinho '+label);
   textAt('footer-count','Total '+label);
-  for (const [name,amount] of Object.entries({original,shipping,discount,total})) {
+  for (const [name,amount] of Object.entries({original,shipping,discount,coupon,savings,total})) {
     for (const node of $$('[data-value="'+name+'"]')) node.textContent = brl(amount);
   }
   for (const button of $$('[data-action="shipping"]')) {
@@ -299,6 +305,7 @@ async function place(){
   $('#order-status').textContent='Registrando pedido…';
   try{
     const payload={items:draft.submittedItems,shipping:draft.shipping,payment:draft.card?'cartao':'pix',installments:draft.card?draft.installments:1};
+    if (draft.coupon) payload.coupon = productCoupon;
     const {response,result}=await orderRequest(payload);
     if(response.ok) complete(result);
     else if(response.status===409 && result.receipt) complete(result.receipt);
@@ -352,7 +359,10 @@ $('#pix').addEventListener('change',()=>{draft.card=false;save();render();});
 window.addEventListener('storage',event=>{
   if(!direct && event.key===storageKey){draft.items=readCart();render();}
 });
-window.addEventListener('pageshow', updateCheckoutEstimates);
+window.addEventListener('pageshow', () => {
+  if (!draft.receipt && !draft.attempted) draft.coupon = couponIsActive();
+  render();
+});
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden) updateCheckoutEstimates();
 });
