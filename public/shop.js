@@ -19,7 +19,6 @@ function trackProducts(eventName, contents, valueCents) {
 function trackingItem(id, count) {
   return {content_id:'canada-' + id, content_name:products[id].name, quantity:count, price:catalog.price};
 }
-trackProducts('ViewContent', [{content_id:'canada', content_name:catalog.title, price:catalog.price, quantity:1}], Math.round(catalog.price * 100));
 function renderCoupon() {
   const active = couponIsActive();
   const base = Math.round(catalog.price * 100);

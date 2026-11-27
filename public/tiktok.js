@@ -1,5 +1,6 @@
 // TikTok's browser queue accepts events before the asynchronous SDK is ready.
 (function (w, d, name) {
+  if (w.location.hostname !== 'ofertashop-kitmalas.vercel.app') return;
   w.TiktokAnalyticsObject = name;
   const queue = w[name] = w[name] || [];
   queue.methods = ['page','track','identify','instances','debug','on','off','once','ready','alias','group','enableCookie','disableCookie','holdConsent','revokeConsent','grantConsent'];
@@ -26,6 +27,11 @@
     script.src = url + '?sdkid=' + id + '&lib=' + name;
     d.head.append(script);
   };
-  queue.load('DBKISUBC77U24SKT8BE0');
-  queue.page();
+  // UTMify initializes the linked Ads pixel and sends PageView and ViewContent.
+  w.tikTokPixelId = '6b09f7f2627f2f01bb1191c2';
+  const managed = d.createElement('script');
+  managed.async = true;
+  managed.defer = true;
+  managed.src = 'https://cdn.utmify.com.br/scripts/pixel/pixel-tiktok.js';
+  d.head.append(managed);
 })(window, document, 'ttq');
