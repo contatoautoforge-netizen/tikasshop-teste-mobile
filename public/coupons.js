@@ -33,7 +33,7 @@ function createCouponLabel() {
 function renderCouponControls() {
   const active = couponIsActive();
   for (const label of document.querySelectorAll('[data-coupon-label]')) {
-    label.textContent = active ? 'Cupom aplicado' : 'Desconto de R$ 80';
+    label.textContent = active ? 'Cupom resgatado' : 'Desconto de R$ 80';
   }
   for (const button of document.querySelectorAll('.offer-claim')) {
     const shipping = button.dataset.action === 'shipping-coupon';

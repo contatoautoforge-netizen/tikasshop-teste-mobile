@@ -18,7 +18,7 @@ function renderCoupon() {
   const price = (base - discount) / 100;
   one('#pix-price').textContent = money.format(price);
   one('#purchase-price').textContent = money.format(price) + (discount ? ' com cupom' : '');
-  one('#coupon-label').textContent = active ? 'Cupom aplicado' : 'Desconto de R$ 80';
+  one('#coupon-label').textContent = active ? 'Cupom resgatado' : 'Desconto de R$ 80';
   renderCouponControls();
 }
 renderCoupon();
@@ -183,7 +183,7 @@ function renderCartDiscounts(summary) {
   summary.replaceChildren();
   if (couponIsActive()) {
     const couponRow = element('div','mt-2 flex justify-between text-sm text-brand');
-    couponRow.append(element('span','','Cupom aplicado'),element('span','',discount ? '−'+money.format(discount / 100) : ''));
+    couponRow.append(element('span','',discount ? 'Cupom aplicado' : 'Cupom válido acima de R$ 500'),element('span','',discount ? '−'+money.format(discount / 100) : ''));
     const totalRow = element('div','mt-2 flex justify-between font-bold');
     totalRow.append(element('span','','Total dos produtos'),element('strong','',money.format((subtotalCents - discount) / 100)));
     summary.append(couponRow,totalRow);
@@ -308,7 +308,7 @@ document.addEventListener('click', async event => {
         setPickerTotal('Total dos produtos: ' + summary.dataset.total);
       }
       if (one('[data-sheet-coupon]', overlay)) setQuantity(quantity);
-      if (!couponPicker.open) notify(button.dataset.action === 'coupon' ? 'Cupom de produto aplicado.' : 'Cupom de envio resgatado.');
+      if (!couponPicker.open) notify(button.dataset.action === 'coupon' ? 'Cupom resgatado para pedidos acima de R$ 500.' : 'Cupom de envio resgatado.');
       break;
     }
     case 'bookmark': {
