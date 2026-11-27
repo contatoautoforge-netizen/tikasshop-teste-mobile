@@ -29,6 +29,7 @@ function initialDraft() {
   return {
     items:Object.fromEntries(Object.entries(entries).filter(([key,n]) => /^\d+$/.test(key) && products[key] && positive(n))),
     coupon:saved.receipt || saved.attempted ? saved.coupon === true : couponIsActive(),
+    shippingCoupon:saved.receipt || saved.attempted ? saved.shippingCoupon === true : shippingCouponIsActive(),
     shipping:[0,1,2].includes(saved.shipping) ? saved.shipping : 2,
     requestKey:saved.requestKey || crypto.randomUUID(),
     receipt:saved.receipt || null,
@@ -65,7 +66,8 @@ function totals() {
   const shipping = count ? shippingMethods[draft.shipping].cents : 0;
   const coupon = couponDiscount(subtotal,draft.coupon);
   const discount = original-subtotal;
-  return {count,original,shipping,discount,coupon,savings:discount+coupon,total:subtotal-coupon+shipping};
+  const freightDiscount = shippingCouponDiscount(subtotal,shipping,draft.shippingCoupon);
+  return {count,subtotal,original,shipping,discount,coupon,freightDiscount,savings:discount+coupon+freightDiscount,total:subtotal-coupon+shipping-freightDiscount};
 }
 function textAt(name,text,root=document) { valueNode(name,root).textContent = text; }
 
@@ -97,13 +99,14 @@ function render() {
     lines.append(row);
   }
   updateCheckoutEstimates();
-  const {count,original,shipping,discount,coupon,savings,total} = totals();
+  const {count,subtotal,original,shipping,discount,coupon,freightDiscount,savings,total} = totals();
   if (!count) {
     const empty = document.createElement('p');
     empty.className = 'p-4 text-sm text-muted-foreground';
     empty.textContent = 'Seu carrinho está vazio.';
     lines.append(empty);
   }
+  $('#shipping-discount').hidden = !freightDiscount;
   $('#order-coupon').hidden = !draft.coupon || !count;
   valueNode('coupon').parentElement.hidden = !coupon;
   $('#order-coupon-label').textContent = 'Cupom aplicado';
@@ -111,10 +114,12 @@ function render() {
   textAt('shop-count',catalog.store+' '+label);
   textAt('summary-count','Resumo do carrinho '+label);
   textAt('footer-count','Total '+label);
-  for (const [name,amount] of Object.entries({original,shipping,discount,coupon,savings,total})) {
+  for (const [name,amount] of Object.entries({original,shipping,discount,coupon,freightDiscount,savings,total})) {
     for (const node of $$('[data-value="'+name+'"]')) node.textContent = brl(amount);
   }
   for (const button of $$('[data-action="shipping"]')) {
+    const fee = shippingMethods[Number(button.dataset.index)].cents;
+    textAt('shipping-price',brl(fee-shippingCouponDiscount(subtotal,fee,draft.shippingCoupon)),button);
     const active = Number(button.dataset.index) === draft.shipping;
     button.setAttribute('aria-pressed',String(active));
     for (const cls of ['bg-brand-soft','border-brand']) button.classList.toggle(cls,active);
@@ -298,6 +303,7 @@ async function place(){
   try{
     const payload={catalog:'canada-v1',items:draft.submittedItems,shipping:draft.shipping,payment:draft.card?'cartao':'pix',installments:draft.card?draft.installments:1};
     if (draft.coupon) payload.coupon = productCoupon;
+    if (draft.shippingCoupon) payload.shippingCoupon = shippingCoupon;
     const {response,result}=await orderRequest(payload);
     if(response.ok) complete(result);
     else if(response.status===409 && result.receipt) complete(result.receipt);
@@ -346,7 +352,10 @@ window.addEventListener('storage',event=>{
   if(!direct && event.key===storageKey){draft.items=readCart();render();}
 });
 window.addEventListener('pageshow', () => {
-  if (!draft.receipt && !draft.attempted) draft.coupon = couponIsActive();
+  if (!draft.receipt && !draft.attempted) {
+    draft.coupon = couponIsActive();
+    draft.shippingCoupon = shippingCouponIsActive();
+  }
   render();
 });
 document.addEventListener('visibilitychange', () => {

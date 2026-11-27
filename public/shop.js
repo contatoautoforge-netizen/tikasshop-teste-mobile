@@ -20,7 +20,11 @@ function renderCoupon() {
   one('#installment-total').textContent = money.format(price);
   one('#purchase-price').textContent = money.format(price) + (discount ? ' com cupom' : '');
   one('#coupon-label').textContent = active ? 'Cupom aplicado' : 'Desconto de R$ 80';
-  one('#offer-coupon').textContent = active ? 'Aplicado' : 'Usar';
+  one('#offer-coupon').textContent = active ? 'Resgatado' : 'Resgatar';
+  const shippingActive = shippingCouponIsActive();
+  const shippingButton = one('#offer-shipping');
+  shippingButton.textContent = shippingActive ? 'Resgatado' : 'Resgatar';
+  shippingButton.setAttribute('aria-pressed', String(shippingActive));
   for (const button of all('[data-action="coupon"]')) button.setAttribute('aria-pressed', String(active));
 }
 renderCoupon();
@@ -271,6 +275,16 @@ document.addEventListener('click', async event => {
   event.preventDefault();
   const index = Number(button.dataset.index);
   switch (button.dataset.action) {
+    case 'next-offer': {
+      const strip = one('#offer-strip');
+      strip.scrollTo({left:strip.scrollLeft < (strip.scrollWidth - strip.clientWidth) / 2 ? strip.scrollWidth : 0, behavior:'smooth'});
+      break;
+    }
+    case 'shipping-coupon':
+      sessionStorage.setItem(shippingCouponKey, shippingCoupon);
+      renderCoupon();
+      notify('Cupom de envio resgatado. O desconto aparece ao escolher um frete pago.');
+      break;
     case 'coupon':
       sessionStorage.setItem(couponKey, productCoupon);
       renderCoupon();

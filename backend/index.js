@@ -15,10 +15,11 @@ async function order(request, db) {
   if(!data || typeof data!=='object' || Array.isArray(data)) return reply({error:'Pedido inválido.'},422);
   const lookup=()=>db.prepare('SELECT order_number,selection,total_cents,method,installments FROM test_orders WHERE request_key=?').bind(key).first();
   if(data.consultar===true){const row=await lookup();return row?reply(receipt(row)):reply({error:'Pedido não encontrado.'},404);}
-  if(Object.keys(data).some(k=>!['items','shipping','payment','installments','coupon','catalog'].includes(k))) return reply({error:'Envie apenas a seleção de teste.'},422);
+  if(Object.keys(data).some(k=>!['items','shipping','payment','installments','coupon','catalog','shippingCoupon'].includes(k))) return reply({error:'Envie apenas a seleção de teste.'},422);
   const {items,shipping,payment,installments,coupon}=data;
   const luggage = data.catalog === 'canada-v1';
   if(data.catalog !== undefined && !luggage) return reply({error:'Catálogo inválido.'},422);
+  if (data.shippingCoupon !== undefined && (!luggage || data.shippingCoupon !== 'ENVIO5')) return reply({error:'Cupom de envio inválido.'},422);
   const productPrices = luggage ? Array(8).fill(59949) : previousPrices;
   if(coupon!==undefined && coupon!==(luggage ? 'MALAS80' : 'SOFA25')) return reply({error:'Cupom inválido.'},422);
   if(!Number.isInteger(shipping)||shipping<0||shipping>=shippingPrices.length||!['pix','cartao'].includes(payment)||!Number.isInteger(installments)||installments<1||installments>(payment==='pix'?1:12))return reply({error:'Revise as opções.'},422);
@@ -29,10 +30,11 @@ async function order(request, db) {
     subtotal+=productPrices[id]*qty;
   }
   let discount=0;
-  if(coupon && luggage) discount=8000;
-  else if(coupon && subtotal>8000) discount=Math.min(1500,Math.round(subtotal/4));
-  const total=subtotal-discount+shippingPrices[shipping];
-  const selection=JSON.stringify({items,shipping,payment,installments,coupon,catalog:data.catalog});
+  if(coupon && luggage && subtotal>50000) discount=8000;
+  else if(coupon && !luggage && subtotal>8000) discount=Math.min(1500,Math.round(subtotal/4));
+  const shippingDiscount=data.shippingCoupon && subtotal>1200 ? Math.min(500,shippingPrices[shipping]) : 0;
+  const total=subtotal-discount+shippingPrices[shipping]-shippingDiscount;
+  const selection=JSON.stringify({items,shipping,payment,installments,coupon,catalog:data.catalog,shippingCoupon:data.shippingCoupon});
   const number='TESTE-'+crypto.randomUUID().slice(0,8).toUpperCase()+'-'+crypto.randomUUID().slice(0,8).toUpperCase();
   await db.prepare('INSERT INTO test_orders(request_key,order_number,selection,total_cents,method,installments) VALUES(?,?,?,?,?,?) ON CONFLICT(request_key) DO NOTHING').bind(key,number,selection,total,payment,installments).run();
   const row=await lookup();

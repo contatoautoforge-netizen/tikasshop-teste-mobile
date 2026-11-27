@@ -6,12 +6,23 @@ const products = catalog.variants.map(variant => ({
 const productCoupon = 'MALAS80';
 const couponKey = 'canada-product-coupon';
 
+const shippingCoupon = 'ENVIO5';
+const shippingCouponKey = 'canada-shipping-coupon';
+
+function shippingCouponIsActive() {
+  return sessionStorage.getItem(shippingCouponKey) === shippingCoupon;
+}
+
+function shippingCouponDiscount(subtotal, fee, active) {
+  return active && subtotal > 1200 ? Math.min(500, fee) : 0;
+}
+
 function couponIsActive() {
   return sessionStorage.getItem(couponKey) === productCoupon;
 }
 
 function couponDiscount(subtotalCents, active) {
-  return active ? Math.min(8000, subtotalCents) : 0;
+  return active && subtotalCents > 50000 ? 8000 : 0;
 }
 
 function readCart() {
