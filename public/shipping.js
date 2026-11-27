@@ -5,15 +5,19 @@ const shippingMethods = [
 ];
 const standardShipping = shippingMethods[2];
 
-function deliveryEstimate(method) {
+function businessDaysFromToday(days) {
   const delivery = new Date();
   delivery.setHours(12, 0, 0, 0);
-  let remaining = method.days;
+  let remaining = days;
   while (remaining > 0) {
     delivery.setDate(delivery.getDate() + 1);
     const weekday = delivery.getDay();
     if (weekday !== 0 && weekday !== 6) remaining--;
   }
-  const date = delivery.toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
+  return delivery;
+}
+
+function deliveryEstimate(method) {
+  const date = businessDaysFromToday(method.days).toLocaleDateString('pt-BR', {day: '2-digit', month: '2-digit'});
   return 'Receba até ' + date;
 }

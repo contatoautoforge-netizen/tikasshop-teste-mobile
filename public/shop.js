@@ -13,10 +13,13 @@ let lastFocus;
 let toastTimer;
 
 let cart = readCart();
+one('#monthly-price').textContent = money.format(catalog.price / 12);
 one('#purchase-price').textContent = money.format(catalog.price);
 
 function updateDeliveryEstimate() {
-  one('#delivery-estimate').textContent = deliveryEstimate(standardShipping);
+  const format = new Intl.DateTimeFormat('pt-BR', {weekday:'short', day:'numeric', month:'short'});
+  const label = days => format.format(businessDaysFromToday(days)).replace(/\.$/, '');
+  one('#delivery-estimate').textContent = 'Receba até ' + label(3) + ' – ' + label(standardShipping.days);
 }
 
 updateDeliveryEstimate();
@@ -96,10 +99,6 @@ function updateColors() {
     button.classList.toggle('border-border', !active);
     if (overlay.contains(button)) button.classList.toggle('font-bold', active);
   }
-  const opener = one('[data-testid="open-colors"]');
-  one('img', opener).src = variant.images[0];
-  one('img', opener).alt = variant.name;
-  one('span.block.truncate', opener).textContent = variant.name;
   if (one('[data-testid="sheet-add-to-cart"]', overlay)) {
     one('img', overlay).src = variant.images[0];
     one('p span.font-normal', overlay).textContent = variant.name;
@@ -252,6 +251,12 @@ document.addEventListener('click', async event => {
   event.preventDefault();
   const index = Number(button.dataset.index);
   switch (button.dataset.action) {
+    case 'bookmark': {
+      const saved = button.getAttribute('aria-pressed') !== 'true';
+      button.setAttribute('aria-pressed', String(saved));
+      button.setAttribute('aria-label', saved ? 'Remover dos salvos' : 'Salvar produto');
+      break;
+    }
     case 'store': one('#store-profile').scrollIntoView({behavior:'smooth',block:'center'}); break;
     case 'chat': notify('O chat está indisponível nesta loja de teste.'); break;
     case 'share': case 'protection': showTemplate(button.dataset.action); break;
