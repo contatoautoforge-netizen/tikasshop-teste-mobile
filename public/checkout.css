@@ -129,3 +129,16 @@ details[open]>summary .billing-caret { transform:rotate(-45deg); margin-bottom:0
 .billing-footer button strong { font-weight:600; }
 .billing-offers .info-coupon .coupon-values { margin-inline-start:auto; border:0; padding:0; }
 .billing-offers .info-coupon .info-arrow { margin-left:4px; }
+
+.pix-screen { max-width:448px; margin:auto; min-height:100dvh; background:#fff; color:#151515; font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; }
+.pix-payment { padding:24px 20px max(24px,env(safe-area-inset-bottom)); text-align:center; }
+.pix-payment>p:first-child { color:#555; }
+#pix-amount { display:block; font-size:30px; line-height:1.2; margin:3px 0; }
+#pix-reference { color:#666; }
+#pix-qr { display:block; width:min(100%,250px); height:auto; margin:10px auto; image-rendering:pixelated; }
+.pix-test-note { max-width:36ch; margin:0 auto 18px; color:#505050; font-size:13px; }
+.pix-payment label { display:block; text-align:left; font-weight:650; }
+#pix-code { display:block; width:100%; margin:6px 0 12px; padding:9px; resize:none; border:1px solid #ddd; border-radius:7px; background:#f8f8f8; font:12px/1.45 monospace; overflow-wrap:anywhere; }
+#pix-copy { width:100%; min-height:44px; border-radius:24px; background:#fe2c55; color:white; font-size:15px; font-weight:650; }
+#pix-copy-status { margin-top:6px; color:#166b60; font-size:12px; }
+.pix-back { display:inline-block; padding:10px; font-size:13px; text-decoration:underline; }

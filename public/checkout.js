@@ -263,6 +263,10 @@ function saveAddress() {
 }
 
 function showDone(order){
+  if (order.pagamento === 'pix') {
+    showTestPix(order);
+    return;
+  }
   const box=sheet('Pedido de teste registrado','<p class="text-sm">Teste concluído</p><p class="mt-3 font-bold" data-receipt></p><p class="mt-2 text-sm" data-amount></p><p class="mt-2 text-sm">Guarde o número para identificar este teste. Nenhuma cobrança ou entrega será iniciada.</p><a class="sheet-primary block text-center" href="./index.html">Voltar à loja</a>');
   $('[data-receipt]',box).textContent=order.numero;
   $('[data-amount]',box).textContent='Total '+brl(order.total)+' · '+(order.pagamento==='pix'?'Pix':'Cartão em '+order.parcelas+'×');
