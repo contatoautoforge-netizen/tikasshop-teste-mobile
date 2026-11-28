@@ -4,7 +4,7 @@ import {randomUUID,createHash} from 'node:crypto';
 import {salesHandler,quote} from './vendas.mjs';
 
 const buyer={nome:'Cliente de Teste',email:'teste@example.invalid',telefone:'(11) 91234-5678',cpf:'52998224725',cep:'01001-000',endereco:'Rua de Teste',numero:'1',bairro:'Centro',cidade:'São Paulo',estado:'SP'};
-const body={catalog:'canada-v1',items:{0:1},payment:'pix',installments:1,shipping:1,shippingCoupon:'ENVIO5',address:buyer,note:'',expectedTotal:11240};
+const body={catalog:'canada-v1',items:{0:1},payment:'pix',installments:1,shipping:1,shippingCoupon:'ENVIO5',address:buyer,note:'',expectedTotal:11950};
 function versionedStore(files) {
   const versions=new Map();
   return {
@@ -20,10 +20,11 @@ function versionedStore(files) {
   };
 }
 test('frete e cupons calculados sobre os itens do catálogo',()=>{
-  assert.equal(quote(body).total,11240);
-  assert.equal(quote({...body,items:{1:5},shipping:2,coupon:'MALAS80'}).total,49950);
-  assert.equal(quote({...body,items:{1:6},shipping:2,coupon:'MALAS80'}).total,51940);
-  assert.equal(quote({...body,items:{1:6},shipping:0,coupon:'MALAS80'}).total,53990);
+  assert.equal(quote(body).total,11950);
+  assert.equal(quote({...body,items:{1:4},shipping:2,coupon:'MALAS80'}).total,42800);
+  assert.equal(quote({...body,items:{1:5},shipping:2,coupon:'MALAS80'}).total,45500);
+  assert.equal(quote({...body,items:{1:6},shipping:2,coupon:'MALAS80'}).total,56200);
+  assert.equal(quote({...body,items:{1:6},shipping:0,coupon:'MALAS80'}).total,58250);
   for(const items of [{9:1},{0:-1},{0:'1'},{}])assert.throws(()=>quote({...body,items}));
 });
 test('emissão isolada, repetição concorrente e confirmação do mesmo pedido',async()=>{
@@ -48,9 +49,9 @@ test('emissão isolada, repetição concorrente e confirmação do mesmo pedido'
   const tagged={...body,attribution:{utm_source:'Meta',utm_content:'anuncio-42',cpf:'descartar'}};
   await Promise.all([handle({key,body:tagged}),handle({key,body:tagged})]);
   const [,a]=await handle({key,body:{consultar:true}});
-  const [,b]=await handle({key:key2,body:{...body,items:{5:2},shipping:2,expectedTotal:19980}});
+  const [,b]=await handle({key:key2,body:{...body,items:{5:2},shipping:2,expectedTotal:21400}});
   assert.equal(charges.size,2);assert.notEqual(a.numero,b.numero);assert.notEqual(a.code,b.code);
-  assert.equal(a.total,11240);assert.equal(b.total,19980);
+  assert.equal(a.total,11950);assert.equal(b.total,21400);
   assert.equal((await handle({key:randomUUID(),body:{consultar:true}}))[0],404);
   assert.equal((await handle({key:randomUUID(),body:{...body,expectedTotal:1}}))[0],422);
   assert.equal((await handle({key:randomUUID(),body:{...body,address:{...buyer,cpf:'11111111111'}}}))[0],422);
@@ -70,7 +71,7 @@ test('emissão isolada, repetição concorrente e confirmação do mesmo pedido'
   assert.equal(record.shippingAddress.cep,'01001-000');assert.ok(!JSON.stringify(record).includes(buyer.cpf));
   const receipt=charges.get(a.numero);
   const callback={callback:a.numero,signature:new URL(receipt.url).searchParams.get('assinatura'),
-    body:{event:'TRANSACTION_PAID',token:receipt.token,transaction:{id:receipt.charge.transactionId,amount:112.4,currency:'BRL',paymentMethod:'PIX'}}};
+    body:{event:'TRANSACTION_PAID',token:receipt.token,transaction:{id:receipt.charge.transactionId,amount:119.5,currency:'BRL',paymentMethod:'PIX'}}};
   assert.equal((await handle({...callback,signature:'bad'}))[0],403);
   assert.ok(events.every(event=>event.status==='waiting_payment'));
   assert.equal((await handle(callback))[0],200);assert.equal((await handle(callback))[0],200);
@@ -84,12 +85,12 @@ test('emissão isolada, repetição concorrente e confirmação do mesmo pedido'
   for(const event of sequence){
     assert.equal(event.trackingParameters.utm_content,'anuncio-42');
     assert.equal(event.trackingParameters.cpf,undefined);
-    assert.equal(event.commission.totalPriceInCents,11240);
+    assert.equal(event.commission.totalPriceInCents,11950);
     assert.ok(!JSON.stringify(event).includes(buyer.cpf));
   }
 });
 
-test('Pix de R$ 99,90: confirmações simultâneas em instâncias diferentes publicam paid uma vez',async()=>{
+test('Pix de R$ 107,00: confirmações simultâneas em instâncias diferentes publicam paid uma vez',async()=>{
   const files=new Map(),sent=[],key=randomUUID(),transactionId=randomUUID(),token=randomUUID();
   let callbackUrl;
   let notifyStarted,finishSend;
@@ -110,10 +111,10 @@ test('Pix de R$ 99,90: confirmações simultâneas em instâncias diferentes pub
     }
   };
   const first=salesHandler(services),second=salesHandler(services);
-  const [,pending]=await first({key,body:{...body,shipping:2,expectedTotal:9990,attribution:{utm_source:'TikTok'}}});
+  const [,pending]=await first({key,body:{...body,shipping:2,expectedTotal:10700,attribution:{utm_source:'TikTok'}}});
   assert.equal(pending.status,'pending');
   const callback={callback:pending.numero,signature:callbackUrl.searchParams.get('assinatura'),
-    body:{token,event:'TRANSACTION_PAID',transaction:{id:transactionId,currency:'BRL',paymentMethod:'PIX',amount:99.90}}};
+    body:{token,event:'TRANSACTION_PAID',transaction:{id:transactionId,currency:'BRL',paymentMethod:'PIX',amount:107.00}}};
   const inFlight=first(callback);
   await started;
   try {
@@ -123,7 +124,7 @@ test('Pix de R$ 99,90: confirmações simultâneas em instâncias diferentes pub
   assert.equal((await inFlight)[0],200);
   assert.equal((await second(callback))[0],200);
   assert.deepEqual(sent.map(p=>[p.orderId,p.status,p.commission.totalPriceInCents]),[
-    [pending.numero,'waiting_payment',9990],[pending.numero,'paid',9990]
+    [pending.numero,'waiting_payment',10700],[pending.numero,'paid',10700]
   ]);
   // An abandoned or failed delivery can be reclaimed without resending pending.
   const receipt='vendas/'+pending.numero+'/utm-pago';

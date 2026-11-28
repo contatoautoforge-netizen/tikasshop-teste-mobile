@@ -21,7 +21,7 @@ async function order(request, db) {
   if(data.catalog !== undefined && !luggage) return reply({error:'Catálogo inválido.'},422);
   if (luggage && payment !== 'pix') return reply({error:'Esta oferta aceita apenas Pix.'},422);
   if (data.shippingCoupon !== undefined && (!luggage || data.shippingCoupon !== 'ENVIO5')) return reply({error:'Cupom de envio inválido.'},422);
-  const productPrices = luggage ? Array(8).fill(9990) : previousPrices;
+  const productPrices = luggage ? Array(8).fill(10700) : previousPrices;
   if(coupon!==undefined && coupon!==(luggage ? 'MALAS80' : 'SOFA25')) return reply({error:'Cupom inválido.'},422);
   if(!Number.isInteger(shipping)||shipping<0||shipping>=shippingPrices.length||!['pix','cartao'].includes(payment)||!Number.isInteger(installments)||installments<1||installments>(payment==='pix'?1:12))return reply({error:'Revise as opções.'},422);
   if(!items || typeof items!=='object' || Array.isArray(items)||!Object.keys(items).length || Object.keys(items).length>productPrices.length)return reply({error:'Selecione um produto.'},422);

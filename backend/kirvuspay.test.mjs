@@ -6,7 +6,7 @@ const settings = {
   publicKey: 'example-public', secretKey: 'example-secret',
   apiBase: 'https://example.invalid/api/v1', callbackUrl: 'https://example.invalid/notification'
 };
-const order = { identifier: 'test-order', totalCents: 11240 };
+const order = { identifier: 'test-order', totalCents: 11950 };
 const client = { nome: 'Cliente Teste', email: 'teste@example.invalid', telefone: '+55 (11) 91234-5678', cpf: '529.982.247-25' };
 const gatewayReply = {
   transactionId: 'tx-example', status: 'OK', webhookToken: 'example-token',
@@ -20,7 +20,7 @@ test('valida os dados antes de enviar e mantém o total final em reais', async (
     assert.equal(url.pathname, '/api/v1/gateway/pix/receive');
     assert.equal(req.redirect, 'error');
     const payload = JSON.parse(req.body);
-    assert.equal(payload.amount, 112.40);
+    assert.equal(payload.amount, 119.50);
     assert.equal(payload.identifier, order.identifier);
     assert.equal(payload.client.phone, '11912345678');
     assert.equal(payload.client.document, '52998224725');
@@ -38,7 +38,7 @@ test('valida os dados antes de enviar e mantém o total final em reais', async (
 
   const notification = {
     event: 'TRANSACTION_PAID', token: gatewayReply.webhookToken,
-    transaction: { id: charge.transactionId, currency: 'BRL', amount: 112.40, paymentMethod: 'PIX' }
+    transaction: { id: charge.transactionId, currency: 'BRL', amount: 119.50, paymentMethod: 'PIX' }
   };
   assert.equal(pixEventState(notification, charge), 'paid');
   assert.throws(() => pixEventState({ ...notification, token: 'invalid' }, charge));

@@ -2,10 +2,11 @@ import { get, put, del } from '@vercel/blob';
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { createPixCharge, pixEventState } from '../backend/kirvuspay.mjs';
 import address from '../public/endereco.js';
+import catalog from '../public/catalog.js';
 
 const base = 'https://app.kirvuspay.com.br/api/v1';
 const origin = 'https://' + (process.env.VERCEL_PROJECT_PRODUCTION_URL || 'kaio-conferencia-pix.vercel.app');
-const total = 9990 + 1750 - 500;
+const total = Math.round(catalog.price * 100) + 1750 - 500;
 const options = { access:'private', addRandomSuffix:false, contentType:'application/json' };
 const hash = value => createHash('sha256').update(value).digest();
 const orderId = () => 'conferencia-' + hash(process.env.PIX_ACCESS).toString('hex').slice(0,24);
@@ -35,14 +36,14 @@ async function remember(name,value) {
   catch (error) { if (!await read(name)) throw error; }
 }
 
-async function recover(existing) {
+async function recover(existing, expectedTotal = existing.totalCents) {
   const url = new URL(base+'/gateway/transactions');
   url.searchParams.set('clientIdentifier',orderId());
   const response = await fetch(url,{headers:headers(),redirect:'error',signal:AbortSignal.timeout(9000)});
   if (!response.ok) return existing ? visible(existing,await confirmedState(existing)) : {state:'processing'};
   const data = await response.json();
   if (!data.id || data.clientIdentifier !== orderId() || data.currency !== 'BRL' || data.paymentMethod !== 'PIX' ||
-      Math.round(data.chargeAmount*100) !== total || (existing && existing.transactionId !== data.id))
+      Math.round(data.chargeAmount*100) !== expectedTotal || (existing && existing.transactionId !== data.id))
     return {state:'processing'};
   const states={PENDING:'pending',COMPLETED:'paid',CANCELED:'canceled',FAILED:'failed',REFUNDED:'refunded',EXPIRED:'expired',CHARGED_BACK:'charged_back'};
   const state=states[data.status];
@@ -50,7 +51,7 @@ async function recover(existing) {
   const code=data.pixInformation?.qrCode || existing?.code;
   if (state==='pending' && !code) return {state:'processing'};
   const expiresAt=Date.parse(data.pixInformation?.expiresAt);
-  const recovered=existing || {transactionId:data.id,totalCents:total,code,expiresAt:Number.isFinite(expiresAt)?expiresAt:null};
+  const recovered=existing || {transactionId:data.id,totalCents:expectedTotal,code,expiresAt:Number.isFinite(expiresAt)?expiresAt:null};
   if (!existing) await remember('recuperado',recovered);
   if (state!=='pending') await remember(state,true);
   return visible(recovered,await confirmedState(recovered));
@@ -91,14 +92,16 @@ export default async function handler(req,res) {
     const charge=await read('charge') || await read('recuperado');
     if (charge && req.method==='GET' && req.query?.atualizar==='1') return send(200,await recover(charge));
     if (charge) return send(200,visible(charge,await confirmedState(charge)));
-    if (await read('emissao')) return send(200,await recover());
+    const issuance = await read('emissao');
+    // Older issuance records predate the saved total and used a fixed Sedex quote.
+    if (issuance) return send(200,await recover(null, issuance.totalCents ?? 11240));
     if (req.method==='GET') return send(200,{state:'ready',total});
     if (req.headers.origin !== origin || !req.headers['content-type']?.startsWith('application/json')) return send(403,{});
     const buyer=address.normalizeAddress(req.body);
     if (!address.validCpf(buyer.cpf) || !address.validPhone(buyer.telefone) || !/^[\p{L}][\p{L}\p{M} .’'-]+$/u.test(buyer.nome) ||
       !buyer.nome || buyer.nome.length>100 || buyer.email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyer.email))
       return send(422,{error:'Confira nome, e-mail, telefone com DDD e CPF.'});
-    try { await write('emissao',{started:Date.now()}); }
+    try { await write('emissao',{started:Date.now(),totalCents:total}); }
     catch (e) { if(await read('emissao')) return send(202,{state:'processing'}); throw e; }
     let result;
     try {

@@ -7,6 +7,12 @@ async function request(method='GET',body,refresh=false) {
   return data;
 }
 function show(data) {
+  if (Number.isSafeInteger(data.total)) {
+    const format = cents => (cents / 100).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+    document.querySelector('#order-total').textContent = format(data.total);
+    document.querySelector('#product-price').textContent = format(data.total - 1750 + 500);
+    form.querySelector('button').textContent = 'Gerar cobrança de ' + format(data.total);
+  }
   form.hidden=data.state!=='ready';
   document.querySelector('#refresh').hidden=!['processing','pending'].includes(data.state);
   const descriptions={ready:'',processing:'A emissão está em conferência. Reabra este link para consultar o pedido.',pending:'Aguardando pagamento. Para este teste, deixe o Pix pendente.',paid:'Pagamento confirmado.',expired:'Prazo do Pix encerrado.',canceled:'Cobrança cancelada.',refunded:'Cobrança estornada.',charged_back:'Cobrança contestada.',failed:'Emissão recusada.'};

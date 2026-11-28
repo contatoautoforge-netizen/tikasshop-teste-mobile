@@ -1,11 +1,11 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Conferência de pedido Pix</title><link rel="stylesheet" href="/estilo.css"><script defer src="/qrcode.js"></script><script defer src="/endereco.js"></script><script defer src="/pedido.js"></script></head>
 <body><main><h1>Conferência de pedido Pix</h1><p class="lead">Teste de integração da loja. A cobrança é real e deve permanecer pendente. Não efetue o pagamento.</p>
-<section aria-labelledby="resumo"><h2 id="resumo">Resumo do pedido</h2><dl><div><dt>Kit de 3 malas · 1 unidade</dt><dd>R$ 99,90</dd></div><div><dt>Frete Sedex</dt><dd>R$ 17,50</dd></div><div><dt>Cupom de frete</dt><dd>− R$ 5,00</dd></div><div class="total"><dt>Total</dt><dd>R$ 112,40</dd></div></dl></section>
+<section aria-labelledby="resumo"><h2 id="resumo">Resumo do pedido</h2><dl><div><dt>Kit de 3 malas · 1 unidade</dt><dd id="product-price">R$ 107,00</dd></div><div><dt>Frete Sedex</dt><dd>R$ 17,50</dd></div><div><dt>Cupom de frete</dt><dd>− R$ 5,00</dd></div><div class="total"><dt>Total</dt><dd id="order-total">R$ 119,50</dd></div></dl></section>
 <p id="message" role="status">Consultando pedido…</p>
 <form hidden><h2>Dados do pagador</h2><p>Os dados abaixo são enviados à KirvusPay para emitir este Pix.</p>
 <label>Nome completo<input name="nome" autocomplete="name" required maxlength="100"></label>
 <label>E-mail<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
 <label>Telefone com DDD<input type="tel" name="telefone" autocomplete="tel" required maxlength="24"></label>
 <label>CPF<input name="cpf" inputmode="numeric" autocomplete="off" required maxlength="14"></label>
-<button>Gerar cobrança de R$ 112,40</button></form>
+<button>Gerar cobrança de R$ 119,50</button></form>
 <section id="pix" hidden><h2>Pix do pedido</h2><div id="qr"></div><label>Código Pix<input id="code" readonly></label><button type="button" id="copy">Copiar código Pix</button></section><button type="button" id="refresh" hidden>Atualizar situação do pedido</button></main></body></html>
