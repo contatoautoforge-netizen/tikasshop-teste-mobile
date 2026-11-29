@@ -180,6 +180,75 @@ function sheet(title, markup) {
   openDialog(title,body);
   return body;
 }
+function contactDigits(value, phone) {
+  let digits=value.replace(/\D/g,'');
+  if(phone && (/^\s*\+55/.test(value) || /^55\d{10,11}$/.test(digits))) digits=digits.slice(2);
+  return digits;
+}
+function formatContact(digits, phone) {
+  digits=digits.slice(0,11);
+  if(!phone) return digits.replace(/^(\d{3})(\d)/,'$1.$2')
+    .replace(/^(\d{3}\.\d{3})(\d)/,'$1.$2').replace(/(\.\d{3})(\d{1,2})$/,'$1-$2');
+  if(!digits) return '';
+  const number=digits.slice(2);
+  const prefix=number.length>8 ? 5 : 4;
+  return '('+digits.slice(0,2)+(number ? ') '+number.slice(0,prefix) : '')+
+    (number.length>prefix ? '-'+number.slice(prefix) : '');
+}
+function bindContactField(input, form) {
+  const phone=input.name==='telefone';
+  const feedback=form.querySelector('#'+input.name+'-error');
+  let touched=false;
+  function validate() {
+    const digits=contactDigits(input.value,phone);
+    const valid=phone ? validPhone(digits) : validCpf(digits);
+    const message=valid ? '' : phone ? 'Informe um telefone válido com DDD (10 ou 11 dígitos).' : 'Informe um CPF válido com 11 dígitos.';
+    input.setCustomValidity(message);
+    input.setAttribute('aria-invalid',String(!valid));
+    feedback.textContent=message;
+  }
+  function format() {
+    const raw=input.value;
+    const digits=contactDigits(raw,phone);
+    const removed=raw.replace(/\D/g,'').length-digits.length;
+    const before=Math.max(0,raw.slice(0,input.selectionStart).replace(/\D/g,'').length-removed);
+    const masked=formatContact(digits,phone);
+    if(raw!==masked){
+      input.value=masked;
+      let position=0, seen=0;
+      while(position<masked.length && seen<before){
+        if(/\d/.test(masked[position])) seen++;
+        position++;
+      }
+      input.setSelectionRange(position,position);
+    }
+    if(touched || feedback.textContent) validate();
+  }
+  input.addEventListener('beforeinput',event=>{
+    let start=input.selectionStart,end=input.selectionEnd;
+    if(start!==end) return;
+    if(event.inputType==='deleteContentBackward'){
+      while(start>0 && /\D/.test(input.value[start-1])) start--;
+      if(start!==end) input.setSelectionRange(Math.max(0,start-1),end);
+    }else if(event.inputType==='deleteContentForward'){
+      while(end<input.value.length && /\D/.test(input.value[end])) end++;
+      if(start!==end) input.setSelectionRange(start,Math.min(input.value.length,end+1));
+    }
+  });
+  input.addEventListener('paste',event=>{
+    if(!event.clipboardData) return;
+    event.preventDefault();
+    const pasted=contactDigits(event.clipboardData.getData('text/plain'),phone);
+    if(!pasted) return;
+    const {selectionStart:start,selectionEnd:end,value}=input;
+    const kept=(value.slice(0,start)+value.slice(end)).replace(/\D/g,'').length;
+    input.setRangeText(pasted.slice(0,11-kept),start,end,'end');
+    format();
+  });
+  input.addEventListener('input',format);
+  input.addEventListener('blur',()=>{touched=true;validate();});
+  format();
+}
 function showAddress() {
   const content=$('#address').content.firstElementChild.cloneNode(true);
   const saved = defaultShippingAddress();
@@ -192,6 +261,7 @@ function showAddress() {
   for (const input of $$('[name]',content)) {
     input.value=(deliveryAddress || saved)[input.name] || '';
     input.addEventListener('input',()=>{input.setCustomValidity('');input.removeAttribute('aria-invalid');});
+    if(input.name==='cpf' || input.name==='telefone') bindContactField(input,content);
   }
   const cep=$('#cep',content), status=$('#cep-status',content);
   let generation=0;
@@ -248,6 +318,8 @@ function saveAddress() {
   let first;
   for(const input of $$('[name]',form)){
     const message=errors[input.name] || '';
+    const feedback=form.querySelector('#'+input.name+'-error');
+    if(feedback) feedback.textContent=message;
     input.setCustomValidity(message);
     input.setAttribute('aria-invalid',String(Boolean(message)));
     if(message && !first) first=input;

@@ -110,6 +110,9 @@ details[open]>summary .billing-caret { transform:rotate(-45deg); margin-bottom:0
 .field-card { background:white; border-radius:4px; padding:3px 14px 10px; }
 .field-card input:not([type=checkbox]),#modal .field-card select { width:100%; min-width:0; height:49px; border:0; border-radius:0; border-bottom:1px solid #eee; background:white; color:#191919; padding:0 4px; margin:0; font-size:16px; outline-offset:-2px; }
 .field-card [aria-invalid=true] { border-bottom-color:#d82351!important; }
+.field-error:not(:empty) { margin:4px 0 6px; color:#a91a40; font-size:12px; }
+.field-error:empty { margin:0; }
+.phone-field:has([aria-invalid=true]) { border-bottom-color:#d82351; }
 .phone-field,.location-pair,.default-setting { display:flex; align-items:center; }
 .phone-field { border-bottom:1px solid #eee; }.phone-field span { white-space:nowrap; color:#888; padding-right:8px; border-right:1px solid #ddd; }
 .phone-field input[name=telefone] { border:none; padding-left:8px; }
