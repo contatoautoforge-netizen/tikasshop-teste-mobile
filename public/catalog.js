@@ -2,7 +2,7 @@ const catalog = {
   "title": "Cj Malas Polipropileno 3 Peças P, M, G Rodas 360 Canadá",
   "store": "Malas de Viagem Brasil",
   "price": 107.00,
-  "was": 578.90,
+  "was": 178.33,
   "variants": [
     {
       "name": "Verde",
