@@ -88,7 +88,7 @@ details[open]>summary .billing-caret { transform:rotate(-45deg); margin-bottom:0
 .billing-all { border-top:1px solid var(--line); margin-top:7px; }
 .billing-all summary { padding-top:14px; font-weight:600; }
 .billing-terms { padding:16px 14px; font-size:12px; color:#383838; }
-.billing-terms button { font-weight:650; color:#171717; }
+.billing-terms a { font-weight:650; color:#171717; text-underline-offset:2px; }
 .billing-footer { position:fixed; bottom:0; left:50%; transform:translateX(-50%); width:min(100%,448px); z-index:5; background:white; padding-bottom:env(safe-area-inset-bottom); border-top:1px solid var(--line); }
 .billing-saving { background:#fff2f5; padding:8px 15px; font-size:11px; color:#d82351; }
 .billing-saving>span { font-size:15px; vertical-align:middle; }
