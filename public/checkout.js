@@ -426,9 +426,9 @@ document.addEventListener('click',event=>{
       }
       break;
     case 'terms':
-      sheet('Termos de uso e venda','<p>Ao fazer o pedido, a loja registra os produtos e o endereço e solicita o Pix à KirvusPay pelo valor apresentado. A confirmação do pagamento é feita pelo gateway. O prazo de entrega é estimado em dias úteis.</p>');break;
+      sheet('Termos de uso e venda','<p>Ao fazer o pedido, a loja registra os produtos e o endereço e solicita o Pix ao provedor Pix pelo valor apresentado. A confirmação do pagamento é feita pelo gateway. O prazo de entrega é estimado em dias úteis.</p>');break;
     case 'privacy':
-      sheet('Política de privacidade','<p>A Malas de Viagem Brasil registra os itens, a nota e os dados de entrega para atender o pedido. Nome, e-mail, telefone e CPF são enviados à KirvusPay para emitir o Pix. Apenas o CEP é enviado ao ViaCEP. O CPF não é guardado no navegador nem no registro de entrega da loja.</p><p>A loja envia à UTMify nome, e-mail, número, itens, valor e situação do pedido, além dos parâmetros do anúncio, para identificar quais campanhas geram vendas.</p>');break;
+      sheet('Política de privacidade','<p>A Malas de Viagem Brasil registra os itens, a nota e os dados de entrega para atender o pedido. Nome, e-mail, telefone e CPF são enviados ao provedor Pix para emitir o Pix. Apenas o CEP é enviado ao ViaCEP. O CPF não é guardado no navegador nem no registro de entrega da loja.</p><p>A loja envia à UTMify nome, e-mail, número, itens, valor e situação do pedido, além dos parâmetros do anúncio, para identificar quais campanhas geram vendas.</p>');break;
     case 'note':{
       const form=sheet('Adicionar nota','<label class="text-sm">Nota do pedido<textarea maxlength="200" rows="3" placeholder="Ex.: Embalar para presente"></textarea></label><button class="sheet-primary" data-action="save-note">Salvar</button>');
       $('textarea',form).value=note;break;

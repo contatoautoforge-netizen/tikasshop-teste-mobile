@@ -5,6 +5,7 @@ import rates from '../public/shipping.js';
 import prices from '../public/precos.js';
 import address from '../public/endereco.js';
 import {PixGatewayError,pixEventState} from './kirvuspay.mjs';
+import {PagouError} from './pagou.mjs';
 import {trackingParameters,utmPayload} from './utmify.mjs';
 
 const hash = input => createHash('sha256').update(input).digest('hex');
@@ -45,7 +46,8 @@ export function quote(body) {
 }
 
 // The private order ID and the gateway reference are distinct. Only the browser holds the retrieval key.
-export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,allowCreation,secret,callbackBase,publishOrder}) {
+export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,allowCreation,secret,callbackBase,publishOrder,
+  newProvider='kirvus',pagou}) {
   const sign=id=>createHmac('sha256',secret).update('venda/'+id).digest('hex');
   async function saveOnce(path,value) {
     try {await insert(path,value);return true;}
@@ -83,15 +85,32 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
   async function result(base,order,charge) {
     const flags=await Promise.all(terminal.map(state=>read(base+state)));
     const index=flags.findIndex(Boolean);
-    let state=index>=0?terminal[index]:(charge?'pending':'processing');
+    let state=index>=0?terminal[index]:(charge?.code?'pending':'processing');
     // Charges saved before issuedAt was recorded use the original order timestamp.
     const shopDeadline=charge ? (charge.issuedAt ?? Date.parse(order.createdAt)) + pixWindowMs : null;
-    const pixExpiresAt=charge && Number.isFinite(charge.expiresAt) ? Math.min(shopDeadline,charge.expiresAt) : shopDeadline;
+    const pixExpiresAt=charge && Number.isFinite(charge.expiresAt)
+      ? (order.provider==='pagou' ? charge.expiresAt : Math.min(shopDeadline,charge.expiresAt)) : shopDeadline;
     if(state==='pending' && pixExpiresAt<=Date.now())state='expired';
-    return {numero:order.numero,total:order.quote.total,pagamento:'pix',status:state,
+    return {numero:order.numero,total:order.quote.total,pagamento:'pix',provider:order.provider ?? 'kirvus',status:state,
       code:state==='pending'?charge.code:undefined,pixExpiresAt};
   }
-  async function reconcile(base,order,charge) {
+  async function savedCharge(base) {
+    return await read(base+'recuperado') || await read(base+'pix');
+  }
+  async function reconcile(base,order,charge,notificationId) {
+    if(order.provider==='pagou'){
+      if(notificationId && charge && notificationId!==charge.transactionId)return null;
+      const verified=await pagou.lookup(order,charge?.transactionId ?? notificationId);
+      if(!verified)return null;
+      if(!charge || (!charge.code && verified.charge.code)){
+        if(!verified.charge.code && verified.state==='pending')return result(base,order,charge);
+        await saveOnce(base+'recuperado',verified.charge);
+        charge=await savedCharge(base);
+        if(charge.transactionId!==verified.charge.transactionId)return null;
+      }
+      await rememberState(base,verified.state);
+      return result(base,order,charge);
+    }
     const tx=await lookup(order.numero);
     if(!tx || !tx.id || tx.clientIdentifier!==order.numero || tx.paymentMethod!=='PIX' || tx.currency!=='BRL' ||
        Math.round(tx.chargeAmount*100)!==order.quote.total || (charge && tx.id!==charge.transactionId))return null;
@@ -105,7 +124,22 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     await rememberState(base,state);
     return result(base,order,charge);
   }
-  return async ({key,body,callback,signature})=>{
+  return async ({key,body,callback,signature,pagouEvent})=>{
+    if(pagouEvent){
+      const base='vendas/'+pagouEvent.numero+'/';
+      const order=await read(base+'pedido');
+      if(!order || order.provider!=='pagou')return [200,{}];
+      if((pagouEvent.amount!=null && pagouEvent.amount!==order.quote.total) ||
+        (pagouEvent.currency!=null && pagouEvent.currency!=='BRL') ||
+        (pagouEvent.method!=null && pagouEvent.method!=='pix'))return [409,{}];
+      const receipt=pagouEvent.eventId ? base+'eventos/'+hash(pagouEvent.eventId) : null;
+      if(receipt && await read(receipt))return [200,{}];
+      const verified=await reconcile(base,order,await savedCharge(base),pagouEvent.transactionId);
+      if(!verified)return [409,{}];
+      if(['pending','paid'].includes(verified.status) && !await syncTracking(base,order))return [503,{}];
+      if(receipt)await saveOnce(receipt,true);
+      return [200,{}];
+    }
     if(callback){
       if(!validOrderNumber(callback) || typeof signature!=='string' || !/^[a-f0-9]{64}$/.test(signature) ||
         !timingSafeEqual(Buffer.from(sign(callback)),Buffer.from(signature)))return [403,{}];
@@ -123,6 +157,7 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
       }
       const base='vendas/'+numero+'/';
       const order=await read(base+'pedido');if(!order)return [404,{}];
+      if(order.provider==='pagou')return [403,{}];
       const charge=await read(base+'pix') || await read(base+'recuperado');
       if(!charge?.webhookTokenHash){
         const verified=await reconcile(base,order,charge);
@@ -140,7 +175,7 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     if(body.consultar===true){
       const order=await read(base+'pedido');
       if(!order)return [404,{error:'Pedido não encontrado.'}];
-      const charge=await read(base+'pix') || await read(base+'recuperado');
+      const charge=await savedCharge(base);
       const saved=await result(base,order,charge);
       if(saved.status==='processing' || (['pending','expired'].includes(saved.status) && body.atualizar===true)){
         const verified=await reconcile(base,order,charge);
@@ -160,20 +195,31 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     if(typeof body.note!=='string' || body.note.length>200)return [422,{error:'Nota do pedido inválida.'}];
     const {cpf,...shippingAddress}=buyer;
     const fingerprint=createHmac('sha256',secret).update(JSON.stringify([totals,buyer,body.note])).digest('hex');
-    const order={numero,createdAt:new Date().toISOString(),quote:totals,shippingAddress,note:body.note,fingerprint,
+    if(!['kirvus','pagou'].includes(newProvider))throw Error('Provedor Pix inválido');
+    const order={numero,provider:newProvider,externalRef:numero,createdAt:new Date().toISOString(),quote:totals,shippingAddress,note:body.note,fingerprint,
       attribution:trackingParameters(body.attribution)};
     const prior=await read(base+'pedido');
     if(!prior && allowCreation && !await allowCreation(buyer.cpf,numero))return [429,{error:'Muitas emissões em sequência. Aguarde alguns minutos e consulte seus pedidos anteriores.'}];
     if(prior || !await saveOnce(base+'pedido',order)){
       const saved=prior || await read(base+'pedido');
       if(saved.fingerprint!==fingerprint)return [409,{error:'Este pedido já foi enviado com outra seleção. Reabra o pedido original.'}];
-      return [200,await result(base,saved,await read(base+'pix') || await read(base+'recuperado'))];
+      const existing=await savedCharge(base);
+      if(saved.provider==='pagou' && !existing?.code){
+        const verified=await reconcile(base,saved,existing);
+        if(verified){
+          if(['pending','paid'].includes(verified.status))await tryTracking(base,saved);
+          return [200,verified];
+        }
+      }
+      return [200,await result(base,saved,existing)];
     }
     let charge;
-    try {charge=await issue({identifier:numero,totalCents:totals.total,quote:totals},buyer,callbackBase+'?pedido='+callbackSlot+'&assinatura='+sign(callbackSlot));}
+    const intent={identifier:numero,createdAt:order.createdAt,totalCents:totals.total,quote:totals};
+    try {charge=order.provider==='pagou' ? await pagou.issue(intent,buyer)
+      : await issue(intent,buyer,callbackBase+'?pedido='+callbackSlot+'&assinatura='+sign(callbackSlot));}
     catch(error){
-      if(error instanceof PixGatewayError){
-        const diagnostic={at:new Date().toISOString(),httpStatus:error.httpStatus,transactionFailed:error.transactionFailed};
+      if(error instanceof PixGatewayError || error instanceof PagouError){
+        const diagnostic={at:new Date().toISOString(),httpStatus:error.httpStatus,transactionFailed:Boolean(error.transactionFailed)};
         await saveOnce(base+'resposta-emissao',diagnostic);
         if(error.transactionFailed || [400,401,403,422].includes(error.httpStatus))await rememberState(base,'failed');
       }
@@ -181,7 +227,14 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     }
     charge.issuedAt=Date.now();
     await saveOnce(base+'pix',charge);
-    await tryTracking(base,order);
+    if(order.provider==='pagou' && !charge.code){
+      const verified=await reconcile(base,order,charge);
+      if(verified){
+        if(['paid','pending'].includes(verified.status))await tryTracking(base,order);
+        return [201,verified];
+      }
+    }
+    if(charge.code)await tryTracking(base,order);
     return [201,await result(base,order,charge)];
   };
 }

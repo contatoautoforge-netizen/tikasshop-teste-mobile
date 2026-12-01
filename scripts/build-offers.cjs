@@ -148,7 +148,7 @@ function renderStore(offer, script) {
 function renderCheckout(offer, script) {
   const $ = template('checkout.html', script, offer);
   $('title').text('Resumo do pedido · ' + offer.store);
-  $('.billing-header p').text(offer.store + ' · Pix via KirvusPay');
+  $('.billing-header p').text(offer.store + ' · pagamento por Pix');
   $('a[href="/index.html"]').attr('href',offer.route);
   $('#line [data-value="image"]').removeAttr('src');
   write(offer.route.slice(1) + '/checkout', $);

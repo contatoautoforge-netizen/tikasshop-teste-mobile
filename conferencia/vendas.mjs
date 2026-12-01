@@ -2,16 +2,23 @@ import {createHmac} from 'node:crypto';
 import {get,put} from '@vercel/blob';
 import {createPixCharge} from '../backend/kirvuspay.mjs';
 import {salesHandler} from '../backend/vendas.mjs';
+import {makePagou,pagouNotification} from '../backend/pagou.mjs';
 import {postUtmOrder} from '../backend/utmify.mjs';
 const apiBase='https://app.kirvuspay.com.br/api/v1';
 const callbackBase='https://kaio-conferencia-pix.vercel.app/api/vendas';
 const publicKey=process.env.KIRVUS_PUBLIC_KEY,secretKey=process.env.KIRVUS_SECRET_KEY;
+const newProvider=process.env.PIX_PROVIDER || 'kirvus';
 async function readVersion(path) {
   const item=await get(path+'.json',{access:'private',useCache:false});
   return item ? {value:await new Response(item.stream).json(),etag:item.blob.etag} : null;
 }
 const handle=salesHandler({
-  secret:secretKey,callbackBase,publishOrder:postUtmOrder,
+  newProvider,
+  pagou:makePagou({token:process.env.PAGOU_API_SECRET,
+    environment:process.env.VERCEL_ENV==='production' ? 'production' : 'sandbox',
+    webhookUrl:process.env.VERCEL_ENV==='production' ? 'https://kaio-conferencia-pix.vercel.app/api/pagou-webhook'
+      : 'https://'+process.env.VERCEL_URL+'/api/pagou-webhook'}),
+  secret:secretKey,callbackBase,publishOrder:process.env.VERCEL_ENV==='preview' ? undefined : postUtmOrder,
   read:async path=>(await readVersion(path))?.value,
   readVersion,
   async writeVersion(path,value,etag) {
@@ -43,8 +50,17 @@ const handle=salesHandler({
     return res.ok?res.json():null;
   }
 });
+export function receivePagou(request){
+  return pagouNotification(request,handle,process.env.PAGOU_WEBHOOK_TOKEN);
+}
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');
+  if(req.method==='HEAD'){
+    const configured=publicKey && secretKey && (newProvider==='kirvus' ||
+      (newProvider==='pagou' && process.env.PAGOU_API_SECRET && process.env.PAGOU_WEBHOOK_TOKEN));
+    if(configured)res.setHeader('X-Pix-Provider',newProvider);
+    return res.status(configured?200:503).end();
+  }
   if(req.method!=='POST')return res.status(405).json({error:'Use POST.'});
   if(!req.headers['content-type']?.startsWith('application/json'))return res.status(415).json({});
   if(!req.body || typeof req.body!=='object' || Array.isArray(req.body) || JSON.stringify(req.body).length>20000)return res.status(400).json({});
