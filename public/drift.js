@@ -3,13 +3,16 @@ const catalog = {
   prefix: 'drift',
   route: '/triciculo-infantil',
   title: 'Triciclo Eletrico Drift 350w com Bluetooth e LEDs',
-  store: 'CJ MALAS',
+  store: 'Busca-Beneficio',
+  monogram: 'BF',
   price: 107.90,
   was: 179.83,
   variants: [
     ['Roxo Galaxia', 'galaxia'], ['Amarelo Grafite', 'amarelo'],
     ['Fogo e Gelo', 'fogo-gelo'], ['Spider', 'spider'], ['Preto', 'preto']
-  ].map(([name, file]) => ({name, images: ['/assets/drift/' + file + '.jpg']})),
+  ].map(([name, file]) => ({
+    name, thumb: '/assets/drift/' + file + '.jpg', images: ['/assets/drift/' + file + '.webp']
+  })),
   videos: [1, 2, 3].map(i => ({
     name: 'Vídeo ' + i, video: '/assets/drift/video-' + i + '.mp4', thumb: '/assets/drift/video-' + i + '.jpg'
   })),

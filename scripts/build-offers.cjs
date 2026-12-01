@@ -4,10 +4,13 @@ const path = require('node:path');
 const {load} = require('cheerio');
 const root = path.resolve(__dirname, '../public');
 const offers = [{catalog: require('../public/drift.js'), script: '/drift.js'}];
+const policyRoutes = load(fs.readFileSync(path.join(root, 'index.html'), 'utf8'))('footer nav a')
+  .map((_, link) => link.attribs.href).get();
 
-function template(name, script) {
+function template(name, script, offer) {
   // Walk template contents alongside the live page, retaining case-sensitive SVG attributes.
-  const $ = load(fs.readFileSync(path.join(root, name), 'utf8'), {
+  const source = fs.readFileSync(path.join(root, name), 'utf8').replaceAll('CJ MALAS', offer.store);
+  const $ = load(source, {
     xml: {xmlMode:false, lowerCaseAttributeNames:false, lowerCaseTags:false}
   });
   for (const attr of ['src', 'href', 'poster']) {
@@ -17,6 +20,10 @@ function template(name, script) {
     });
   }
   $('script[src="/catalog.js"]').attr('src', script);
+  $('a[href]').each((_, link) => {
+    const href = $(link).attr('href');
+    if (policyRoutes.includes(href)) $(link).attr('href', offer.route + href);
+  });
   return $;
 }
 
@@ -27,7 +34,7 @@ function write(url, $) {
 }
 
 function renderStore(offer, script) {
-  const $ = template('index.html', script);
+  const $ = template('index.html', script, offer);
   const price = offer.price.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
   $('title').text(offer.title + ' · ' + offer.store);
   $('<meta name="description">').attr('content', offer.description[0][1]).appendTo('head');
@@ -35,6 +42,8 @@ function renderStore(offer, script) {
   $('header button span.truncate').text('triciclo elétrico drift');
   $('.info-title h1').text(offer.title);
   $('#store-profile h2, #template-protection h2').text(offer.store);
+  $('#store-profile').prepend($('<span class="store-monogram" aria-hidden="true">').text(offer.monogram));
+  $('#store-profile a').attr('aria-label', 'Visitar ' + offer.store);
   const original = offer.was.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
   const percentOff = Math.round(100 * (1 - offer.price / offer.was));
   $('.bf-offer').attr('aria-label', 'Black Friday. De ' + original + ' por ' + price + ' no Pix. Ver ofertas.');
@@ -54,7 +63,7 @@ function renderStore(offer, script) {
     offer.variants.forEach((variant, i) => {
       const button = prototype.clone().attr({'data-index':i, 'aria-label':variant.name});
       if (button.attr('data-testid')) button.attr('data-testid','color-' + i);
-      button.find('img').attr('src',variant.images[0]);
+      button.find('img').attr('src',sel === '.info-swatches' ? variant.thumb : variant.images[0]);
       button.find('span').text(variant.name);
       list.append(button);
     });
@@ -81,7 +90,7 @@ function renderStore(offer, script) {
 }
 
 function renderCheckout(offer, script) {
-  const $ = template('checkout.html', script);
+  const $ = template('checkout.html', script, offer);
   $('title').text('Resumo do pedido · ' + offer.store);
   $('.billing-header p').text(offer.store + ' · Pix via KirvusPay');
   $('a[href="/index.html"]').attr('href',offer.route);
@@ -92,4 +101,13 @@ function renderCheckout(offer, script) {
 for (const {catalog, script} of offers) {
   renderStore(catalog, script);
   renderCheckout(catalog, script);
+  for (const route of policyRoutes) {
+    const $ = template(route.slice(1) + '.html', script, catalog);
+    $('a[href="/"]').attr('href', catalog.route);
+    if (route === '/sobre-nos') {
+      $('main section p').first().text('Confira as fotos, as cores e as especificações do triciclo elétrico na página do produto.');
+      $('main section p').last().text('Tem dúvidas sobre o triciclo ou precisa de ajuda com uma compra? Fale com a loja pelos canais abaixo.');
+    }
+    write(catalog.route.slice(1) + route, $);
+  }
 }
