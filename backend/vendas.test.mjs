@@ -37,7 +37,10 @@ test('triciclo: preço, variante e atribuição atravessam checkout e Pix sem mi
   const key=randomUUID();
   assert.equal((await handle({key,body:{...purchase,expectedTotal:21400}}))[0],422);
   assert.throws(()=>quote({...purchase,items:{5:1}}));
-  assert.throws(()=>quote({...purchase,coupon:'MALAS80'}));
+  assert.throws(()=>quote({...purchase,coupon:'DESCONTO-INVALIDO'}));
+  assert.equal(quote({...purchase,coupon:'MALAS80'}).total,21580);
+  assert.equal(quote({...purchase,items:{3:5},coupon:'MALAS80'}).total,45950);
+  assert.equal(quote({...purchase,items:{3:1},shipping:1,shippingCoupon:'ENVIO5'}).total,12040);
   const [status,receipt]=await handle({key,body:purchase});
   assert.equal(status,201);
   assert.equal(receipt.total,21580);

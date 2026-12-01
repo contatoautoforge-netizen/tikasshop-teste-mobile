@@ -35,14 +35,16 @@ function renderStore(offer, script) {
   $('header button span.truncate').text('triciclo elétrico drift');
   $('.info-title h1').text(offer.title);
   $('#store-profile h2, #template-protection h2').text(offer.store);
-  $('.bf-offer').attr('aria-label', offer.title + ' por ' + price + ' no Pix');
-  $('.bf-art').text('DRIFT');
+  const original = offer.was.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
+  const percentOff = Math.round(100 * (1 - offer.price / offer.was));
+  $('.bf-offer').attr('aria-label', 'Black Friday. De ' + original + ' por ' + price + ' no Pix. Ver ofertas.');
+  $('.bf-discount').text('-' + percentOff + '%');
+  $('.bf-original, .selection-heading s').text(original);
   $('.bf-price > span').not('.bf-discount').html('R$ <strong>' + Math.trunc(offer.price) + '</strong>,' + offer.price.toFixed(2).split('.')[1]);
-  $('.bf-discount, .bf-name, .bf-original, .bf-dates, .selection-promo, .selection-heading s').remove();
   $('#pix-price, [data-selection-price]').text(price);
-  $('#coupon-label, [data-sheet-coupon]').text('Ofertas');
-  $('.info-rating').removeAttr('title').attr('aria-label','Ver avaliações').text('Avaliações');
-  $('#opinioes').empty().append('<h2 class="review-heading" id="reviews-title">Avaliações</h2><p class="mt-2 text-sm">Ainda não há avaliações para este produto.</p>');
+  $('.info-rating').removeAttr('title').attr('aria-label','Ver avaliações do triciclo')
+    .html('<span aria-hidden="true">★</span> Avaliações <b>(0)</b>');
+  $('#opinioes').empty().append('<h2 class="review-heading" id="reviews-title">Avaliações (0)</h2><p class="mt-2 text-sm">Ainda não há avaliações para este produto.</p>');
   const first = offer.variants[0];
   $('#gallery img, .selection-heading img, #template-zoom img').attr({src:first.images[0], alt:offer.title + ' — ' + first.name});
   for (const sel of ['.info-swatches', '#recomendacoes .variant-grid', '[data-colors]']) {
@@ -82,11 +84,7 @@ function renderCheckout(offer, script) {
   const $ = template('checkout.html', script);
   $('title').text('Resumo do pedido · ' + offer.store);
   $('.billing-header p').text(offer.store + ' · Pix via KirvusPay');
-  $('.billing-saving').attr('hidden','');
-  $('[data-value="discount"]').closest('.billing-fee').attr('hidden','');
-  $('[data-value="original"]').closest('.billing-fee').attr('hidden','');
   $('a[href="/index.html"]').attr('href',offer.route);
-  $('#line h3 span').remove();
   $('#line [data-value="image"]').removeAttr('src');
   write(offer.route.slice(1) + '/checkout', $);
 }

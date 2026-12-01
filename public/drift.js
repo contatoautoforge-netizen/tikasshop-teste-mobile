@@ -5,7 +5,7 @@ const catalog = {
   title: 'Triciclo Eletrico Drift 350w com Bluetooth e LEDs',
   store: 'CJ MALAS',
   price: 107.90,
-  coupons: false,
+  was: 179.83,
   variants: [
     ['Roxo Galaxia', 'galaxia'], ['Amarelo Grafite', 'amarelo'],
     ['Fogo e Gelo', 'fogo-gelo'], ['Spider', 'spider'], ['Preto', 'preto']
