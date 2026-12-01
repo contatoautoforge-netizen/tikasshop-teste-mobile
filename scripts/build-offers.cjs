@@ -50,6 +50,11 @@ function renderReviews($, offer) {
     link.text(label);
     heading.text(label);
   }
+  if (Number.isInteger(offer.unitsSold) && offer.unitsSold > 0) {
+    const sales = offer.unitsSold.toLocaleString('pt-BR') + (offer.unitsSold === 1 ? ' vendido' : ' vendidos');
+    const accessibleLabel = link.attr('aria-label') || label;
+    link.append('<i aria-hidden="true"></i>', sales).attr('aria-label', accessibleLabel + '. ' + sales);
+  }
   section.empty().append(heading);
   if (reviews.length) {
     const list = $('<ul class="review-list">').appendTo(section);

@@ -7,6 +7,7 @@ const catalog = {
   monogram: 'BF',
   price: 107.90,
   was: 179.83,
+  unitsSold: 789,
   reviews: [],
   photos: [
     {file:'na-caixa', alt:'Triciclo Fogo e Gelo e peças na caixa', width:675},
