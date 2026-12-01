@@ -1,19 +1,19 @@
-const storageKey = 'canada-cart-v1';
+const storageKey = catalog.prefix + '-cart-v1';
 const products = catalog.variants.map(variant => ({
   name: catalog.title + ' — Cor: ' + variant.name,
   image: variant.images[0], price: catalog.price, was: catalog.was
 }));
-const couponKey = 'canada-product-coupon';
+const couponKey = catalog.prefix + '-product-coupon';
 
-const shippingCouponKey = 'canada-shipping-coupon';
+const shippingCouponKey = catalog.prefix + '-shipping-coupon';
 
 function shippingCouponIsActive() {
-  return sessionStorage.getItem(shippingCouponKey) === shippingCoupon;
+  return catalog.coupons !== false && sessionStorage.getItem(shippingCouponKey) === shippingCoupon;
 }
 
 
 function couponIsActive() {
-  return sessionStorage.getItem(couponKey) === productCoupon;
+  return catalog.coupons !== false && sessionStorage.getItem(couponKey) === productCoupon;
 }
 
 

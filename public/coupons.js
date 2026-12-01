@@ -1,4 +1,4 @@
-const couponCardsMarkup = `<article class="offer-ticket offer-shipping">
+const couponCardsMarkup = catalog.coupons === false ? '<p class="text-sm text-muted-foreground">Nenhum cupom disponível para esta oferta.</p>' : `<article class="offer-ticket offer-shipping">
       <div class="offer-kind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5h13v12H9m6-9h4l3 4v5h-2M2 9h6m-6 4h4m9 4h1"/><circle cx="7" cy="17" r="2.5"/><circle cx="18" cy="17" r="2.5"/></svg>Envio</div>
       <div class="offer-details"><h3>R$ 5 de desconto</h3><p>em pedidos acima de R$ 12</p></div>
 
@@ -26,14 +26,14 @@ for (const button of pickerTickets.querySelectorAll('[id]')) button.removeAttrib
 
 function createCouponLabel() {
   const template = document.createElement('template');
-  template.innerHTML = `<button type="button" class="info-coupon" data-action="choose-coupon" aria-haspopup="dialog" aria-controls="coupon-picker"><span><img src="assets/ticket-C_aRGo7i.png" alt=""><span data-coupon-label>Desconto de R$ 80</span></span><i class="info-arrow"></i></button>`;
+  template.innerHTML = `<button type="button" class="info-coupon" data-action="choose-coupon" aria-haspopup="dialog" aria-controls="coupon-picker"><span><img src="/assets/ticket-C_aRGo7i.png" alt=""><span data-coupon-label>Ofertas</span></span><i class="info-arrow"></i></button>`;
   return template.content.firstElementChild;
 }
 
 function renderCouponControls() {
   const active = couponIsActive();
   for (const label of document.querySelectorAll('[data-coupon-label]')) {
-    label.textContent = active ? 'Cupom resgatado' : 'Desconto de R$ 80';
+    label.textContent = catalog.coupons === false ? 'Ofertas' : active ? 'Cupom resgatado' : 'Desconto de R$ 80';
   }
   for (const button of document.querySelectorAll('.offer-claim')) {
     const shipping = button.dataset.action === 'shipping-coupon';

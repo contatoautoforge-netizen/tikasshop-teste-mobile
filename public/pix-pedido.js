@@ -76,7 +76,7 @@ function showOrderPix(order) {
   if (timed) displayDeadline(order.pixExpiresAt,pending);
   document.querySelector('.billing-page').hidden=true;
   document.getElementById('pix-screen').hidden=false;
-  document.title='Código do pagamento · Malas de Viagem Brasil';
+  document.title='Código do pagamento · '+catalog.store;
 }
 
 document.getElementById('pix-copy').addEventListener('click',async () => {

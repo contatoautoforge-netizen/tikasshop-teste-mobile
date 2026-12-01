@@ -11,18 +11,18 @@ if (!params.get('draft')) {
 }
 const direct = params.has('item');
 const entryKey = direct ? 'product-' + params.get('item') + '-' + (params.get('qty') || 1) : 'cart';
-const draftKey = 'canada-venda-pix:' + (params.get('draft') || entryKey);
+const draftKey = catalog.prefix + '-venda-pix:' + (params.get('draft') || entryKey);
 const modal = $('#modal');
 const checkoutCoupon = createCouponLabel();
 $('#checkout-coupon').append(checkoutCoupon);
-checkoutCoupon.querySelector('img').src='assets/cobranca-cupom.png';
+checkoutCoupon.querySelector('img').src='/assets/cobranca-cupom.png';
 const couponValues = document.createElement('span');
 couponValues.className='coupon-values';
 couponValues.innerHTML='<b data-product-off></b><b data-freight-off></b>';
 checkoutCoupon.insertBefore(couponValues,checkoutCoupon.lastElementChild);
 let note = '';
 let deliveryAddress = null;
-const defaultKey = 'canada-default-shipping';
+const defaultKey = catalog.prefix + '-default-shipping';
 function defaultShippingAddress() {
   try { return JSON.parse(sessionStorage.getItem(defaultKey)) || {}; } catch { return {}; }
 }
@@ -33,7 +33,7 @@ function positive(n) { return Number.isSafeInteger(n) && n > 0 && n <= 99999; }
 function initialDraft() {
   const id = Number(params.get('item'));
   const qty = Number(params.get('qty') || 1);
-  const selected = direct && params.get('catalog') === 'canada-v1' && Number.isInteger(id) && id >= 0 && id < catalog.variants.length && positive(qty) ? {[id]:qty} : {};
+  const selected = direct && params.get('catalog') === catalog.id && Number.isInteger(id) && id >= 0 && id < catalog.variants.length && positive(qty) ? {[id]:qty} : {};
   let saved = {};
   try { saved = JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch {}
   const entries = direct || saved.receipt ? saved.items || selected : readCart();
@@ -71,7 +71,7 @@ function totals() {
   for (const [id,quantity] of Object.entries(draft.items)) {
     count += quantity;
     subtotal += Math.round(products[id].price * 100) * quantity;
-    original += Math.round(products[id].was * 100) * quantity;
+    original += Math.round((products[id].was ?? products[id].price) * 100) * quantity;
   }
   const shipping = count ? shippingMethods[draft.shipping].cents : 0;
   const coupon = couponDiscount(subtotal,draft.coupon);
@@ -104,8 +104,13 @@ function render() {
     textAt('color',catalog.variants[id].name,row);
     const linePrice = Math.round(item.price*100) - (count === 1 ? coupon : 0);
     textAt('price',brl(linePrice),row);
-    textAt('was',brl(Math.round(item.was*100)),row);
-    textAt('percent','−'+Math.round(100*(1-linePrice/(100*item.was)))+'%',row);
+    if (item.was) {
+      textAt('was',brl(Math.round(item.was*100)),row);
+      textAt('percent','−'+Math.round(100*(1-linePrice/(100*item.was)))+'%',row);
+    } else {
+      valueNode('was',row).hidden=true;
+      valueNode('percent',row).hidden=true;
+    }
     textAt('quantity',qty,row);
     lines.append(row);
   }
@@ -385,7 +390,7 @@ async function place(){
   submitting=true;draft.attempted=true;draft.submittedItems={...draft.items};save();render();
   $('#order-status').textContent='Registrando pedido…';
   try{
-    const payload={catalog:'canada-v1',items:draft.submittedItems,shipping:draft.shipping,payment:'pix',installments:1,expectedTotal:totals().total,address:deliveryAddress,note};
+    const payload={catalog:catalog.id,items:draft.submittedItems,shipping:draft.shipping,payment:'pix',installments:1,expectedTotal:totals().total,address:deliveryAddress,note};
     payload.attribution=draft.attribution;
     if (draft.coupon) payload.coupon = productCoupon;
     if (draft.shippingCoupon) payload.shippingCoupon = shippingCoupon;

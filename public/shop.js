@@ -17,7 +17,7 @@ function trackProducts(eventName, contents, valueCents) {
   } catch { /* Tracking must not interrupt a purchase. */ }
 }
 function trackingItem(id, count) {
-  return {content_id:'canada-' + id, content_name:products[id].name, quantity:count, price:catalog.price};
+  return {content_id:catalog.prefix + '-' + id, content_name:products[id].name, quantity:count, price:catalog.price};
 }
 function renderCoupon() {
   const active = couponIsActive();
@@ -26,7 +26,7 @@ function renderCoupon() {
   const price = (base - discount) / 100;
   one('#pix-price').textContent = money.format(price);
   one('#purchase-price').textContent = money.format(price) + (discount ? ' com cupom' : '');
-  one('#coupon-label').textContent = active ? 'Cupom resgatado' : 'Desconto de R$ 80';
+  one('#coupon-label').textContent = catalog.coupons === false ? 'Ofertas' : active ? 'Cupom resgatado' : 'Desconto de R$ 80';
   renderCouponControls();
 }
 renderCoupon();
@@ -152,7 +152,7 @@ function setQuantity(value) {
   quantity = Math.min(99999,Math.max(1,value));
   const base = Math.round(catalog.price * 100) * quantity;
   const discount = couponDiscount(base, couponIsActive());
-  one('[data-sheet-coupon]',overlay).textContent = discount ? 'Cupom aplicado' : 'Desconto de R$ 80';
+  one('[data-sheet-coupon]',overlay).textContent = catalog.coupons === false ? 'Ofertas' : discount ? 'Cupom aplicado' : 'Desconto de R$ 80';
   one('[data-selection-total]',overlay).textContent = money.format((base - discount) / 100) + (discount ? ' com cupom' : '');
   one('[data-selection-price]',overlay).textContent = money.format((base - discount) / 100);
   one('[data-action="decrease"]',overlay).nextElementSibling.textContent = quantity;
@@ -164,11 +164,11 @@ function openSelection() {
 }
 function enterCheckout(direct) {
   const decorated = new URL(one('#checkout-destination').href);
-  const destination = new URL('/checkout', location.href);
+  const destination = new URL(decorated.pathname, location.href);
   destination.searchParams.set('draft', crypto.randomUUID());
   for (const [key,value] of checkoutAttribution(decorated.searchParams)) destination.searchParams.set(key,value);
   if (direct) {
-    destination.searchParams.set('catalog', 'canada-v1');
+    destination.searchParams.set('catalog', catalog.id);
     destination.searchParams.set('item', selectedColor);
     destination.searchParams.set('qty', quantity);
   }
@@ -236,7 +236,7 @@ function openCart() {
       img.alt = item.name;
       const info = element('div','min-w-0 flex-1');
       const price = element('p','mt-1 text-sm font-bold text-brand',money.format(item.price) + ' ');
-      price.append(element('span','text-xs font-normal text-muted-foreground line-through',money.format(item.was)));
+      if (item.was) price.append(element('span','text-xs font-normal text-muted-foreground line-through',money.format(item.was)));
       const controls = element('div','mt-1 flex items-center gap-2');
       const circle = 'grid h-6 w-6 place-items-center rounded-full border border-border';
       controls.append(control('cart-less',circle,'−','Diminuir'),element('span','text-sm',count),control('cart-more',circle,'+','Aumentar'),control('remove','ml-auto p-1 text-xs text-muted-foreground','Remover'));

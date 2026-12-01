@@ -37,8 +37,8 @@ const handle=salesHandler({
     return false;
   },
   issue:(order,buyer,callbackUrl)=>createPixCharge({publicKey,secretKey,apiBase,callbackUrl},order,buyer),
-  async lookup(id){
-    const url=new URL(apiBase+'/gateway/transactions');url.searchParams.set('clientIdentifier',id);
+  async lookup(id,field='clientIdentifier'){
+    const url=new URL(apiBase+'/gateway/transactions');url.searchParams.set(field,id);
     const res=await fetch(url,{headers:{'x-public-key':publicKey,'x-secret-key':secretKey},redirect:'error',signal:AbortSignal.timeout(8000)});
     return res.ok?res.json():null;
   }

@@ -6,6 +6,14 @@ function tokenDigest(token) {
   return createHash('sha256').update(token, 'utf8').digest('hex');
 }
 
+export class PixGatewayError extends Error {
+  constructor(status, transactionFailed = false) {
+    super(transactionFailed ? 'A KirvusPay marcou a cobrança Pix como FAILED.' : 'A KirvusPay respondeu com HTTP ' + status + '.');
+    this.httpStatus = status;
+    this.transactionFailed = transactionFailed;
+  }
+}
+
 export async function createPixCharge({ publicKey, secretKey, apiBase, callbackUrl }, order, client, fetchImpl = fetch) {
   const endpoint = new URL(apiBase);
   if (endpoint.protocol !== 'https:' || !publicKey || !secretKey || new URL(callbackUrl).protocol !== 'https:') {
@@ -28,7 +36,7 @@ export async function createPixCharge({ publicKey, secretKey, apiBase, callbackU
   };
   if (order.quote) {
     const q = order.quote;
-    payload.products = q.items.map(item => ({ id:'canada-'+item.id, name:q.product+' — '+item.color,
+    payload.products = q.items.map(item => ({ id:item.productId ?? 'canada-'+item.id, name:q.product+' — '+item.color,
       quantity:item.quantity, price:item.unitCents/100 }));
     payload.shippingFee = q.shipping/100;
     payload.discount = (q.discount+q.freightDiscount)/100;
@@ -41,10 +49,13 @@ export async function createPixCharge({ publicKey, secretKey, apiBase, callbackU
     headers: { 'content-type': 'application/json', 'x-public-key': publicKey, 'x-secret-key': secretKey },
     body: JSON.stringify(payload)
   });
-  if (!response.ok) throw new Error('A KirvusPay respondeu com HTTP ' + response.status + '.');
+  if (!response.ok) throw new PixGatewayError(response.status);
   const data = await response.json();
+  if (data.status === 'FAILED' || data.transactionStatus === 'FAILED') {
+    throw new PixGatewayError(response.status, true);
+  }
   const expiresAt = Date.parse(data.pix?.expiresAt);
-  if (data.status === 'FAILED' || data.transactionStatus === 'FAILED' || !data.transactionId ||
+  if (!data.transactionId ||
       typeof data.pix?.code !== 'string' || !data.pix.code.trim()) {
     throw new Error('A KirvusPay não retornou uma cobrança Pix válida.');
   }

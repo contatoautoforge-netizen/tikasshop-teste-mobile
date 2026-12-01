@@ -1,22 +1,29 @@
 import {createHash,createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
-import catalog from '../public/catalog.js';
+import canada from '../public/catalog.js';
+import drift from '../public/drift.js';
 import rates from '../public/shipping.js';
 import prices from '../public/precos.js';
 import address from '../public/endereco.js';
-import {pixEventState} from './kirvuspay.mjs';
+import {PixGatewayError,pixEventState} from './kirvuspay.mjs';
 import {trackingParameters,utmPayload} from './utmify.mjs';
 
 const hash = input => createHash('sha256').update(input).digest('hex');
 const orderNumber = key => 'MV-' + hash(key).slice(0,32);
 const terminal = ['charged_back','refunded','paid','expired','canceled','failed'];
 const pixWindowMs = 30 * 60 * 1000;
+// Keep one URL already registered with KirvusPay: the account has no free webhook slots.
+// This legacy URL label identifies the shared endpoint, not the incoming sale.
+const callbackSlot = 'MV-f7f1c6882edfce73bdc7f40bedcc9076';
+const validOrderNumber = id => typeof id === 'string' && /^MV-[0-9a-f]{32}$/.test(id);
 const statuses = {PENDING:'pending',COMPLETED:'paid',CANCELED:'canceled',FAILED:'failed',REFUNDED:'refunded',EXPIRED:'expired',CHARGED_BACK:'charged_back'};
 function invalid(message) { throw new RangeError(message); }
 
 export function quote(body) {
-  if (body.catalog!=='canada-v1' || body.payment!=='pix' || body.installments!==1 ||
+  const catalog = body.catalog === canada.id ? canada : body.catalog === drift.id ? drift : null;
+  if (!catalog || body.payment!=='pix' || body.installments!==1 ||
       !Number.isInteger(body.shipping) || !rates[body.shipping]) invalid('Revise a forma de envio e o pagamento.');
-  if ((body.coupon!==undefined && body.coupon!==prices.productCoupon) ||
+  if ((catalog.coupons===false && (body.coupon!==undefined || body.shippingCoupon!==undefined)) ||
+      (body.coupon!==undefined && body.coupon!==prices.productCoupon) ||
       (body.shippingCoupon!==undefined && body.shippingCoupon!==prices.shippingCoupon)) invalid('Cupom inválido.');
   if (!body.items || typeof body.items!=='object' || Array.isArray(body.items)) invalid('Carrinho inválido.');
   const entries=Object.entries(body.items);
@@ -25,7 +32,10 @@ export function quote(body) {
   const items=entries.map(([id,quantity])=>{
     if (!/^(0|[1-9]\d*)$/.test(id) || !catalog.variants[id] || !Number.isSafeInteger(quantity) || quantity<1 || quantity>99999)
       invalid('Cor ou quantidade inválida.');
-    return {id,color:catalog.variants[id].name,quantity,unitCents:unit};
+    const item={id,color:catalog.variants[id].name,quantity,unitCents:unit};
+    // Preserve the existing order fingerprint for legacy luggage purchases.
+    if(catalog!==canada)item.productId=catalog.prefix+'-'+id;
+    return item;
   });
   const subtotal=items.reduce((sum,item)=>sum+item.quantity*unit,0);
   const method=rates[body.shipping];
@@ -97,9 +107,21 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
   }
   return async ({key,body,callback,signature})=>{
     if(callback){
-      if(!/^MV-[0-9a-f]{32}$/.test(callback) || typeof signature!=='string' || !/^[a-f0-9]{64}$/.test(signature) ||
+      if(!validOrderNumber(callback) || typeof signature!=='string' || !/^[a-f0-9]{64}$/.test(signature) ||
         !timingSafeEqual(Buffer.from(sign(callback)),Buffer.from(signature)))return [403,{}];
-      const base='vendas/'+callback+'/';
+      let numero=callback;
+      if(callback===callbackSlot){
+        const tx=body.transaction;
+        if(typeof tx?.id!=='string' || !tx.id || tx.id.length>160)return [400,{}];
+        numero=tx.identifier ?? tx.clientIdentifier;
+        if(numero==null){
+          const verified=await lookup(tx.id,'id');
+          if(!verified || verified.id!==tx.id)return [503,{}];
+          numero=verified.clientIdentifier;
+        }
+        if(!validOrderNumber(numero))return [400,{}];
+      }
+      const base='vendas/'+numero+'/';
       const order=await read(base+'pedido');if(!order)return [404,{}];
       const charge=await read(base+'pix') || await read(base+'recuperado');
       if(!charge?.webhookTokenHash){
@@ -148,9 +170,13 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
       return [200,await result(base,saved,await read(base+'pix') || await read(base+'recuperado'))];
     }
     let charge;
-    try {charge=await issue({identifier:numero,totalCents:totals.total,quote:totals},buyer,callbackBase+'?pedido='+numero+'&assinatura='+sign(numero));}
+    try {charge=await issue({identifier:numero,totalCents:totals.total,quote:totals},buyer,callbackBase+'?pedido='+callbackSlot+'&assinatura='+sign(callbackSlot));}
     catch(error){
-      if(/HTTP (400|401|403|422)\./.test(error.message))await rememberState(base,'failed');
+      if(error instanceof PixGatewayError){
+        const diagnostic={at:new Date().toISOString(),httpStatus:error.httpStatus,transactionFailed:error.transactionFailed};
+        await saveOnce(base+'resposta-emissao',diagnostic);
+        if(error.transactionFailed || [400,401,403,422].includes(error.httpStatus))await rememberState(base,'failed');
+      }
       return [202,await result(base,order,null)];
     }
     charge.issuedAt=Date.now();

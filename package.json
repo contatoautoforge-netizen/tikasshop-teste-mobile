@@ -1,0 +1,10 @@
+{
+  "name": "tikasshop-storefront",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-offers.cjs"
+  },
+  "devDependencies": {
+    "cheerio": "1.0.0"
+  }
+}

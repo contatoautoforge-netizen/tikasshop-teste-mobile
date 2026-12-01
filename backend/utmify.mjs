@@ -16,7 +16,7 @@ export function utmPayload(order,paidAt) {
     status:paidAt?'paid':'waiting_payment',createdAt:utc(order.createdAt),
     approvedDate:paidAt?utc(paidAt):null,refundedAt:null,
     customer:{name:shippingAddress.nome,email:shippingAddress.email,phone:null,document:null,country:'BR'},
-    products:quote.items.map(item=>({id:'canada-'+item.id,name:quote.product+' — '+item.color,
+    products:quote.items.map(item=>({id:item.productId ?? 'canada-'+item.id,name:quote.product+' — '+item.color,
       planId:null,planName:null,quantity:item.quantity,priceInCents:item.unitCents})),
     trackingParameters:order.attribution,
     commission:{totalPriceInCents:quote.total,gatewayFeeInCents:0,userCommissionInCents:quote.total,currency:'BRL'}

@@ -1,5 +1,7 @@
 .vercel/
 node_modules/
+/public/triciculo-infantil.html
+/public/triciculo-infantil/
 .env*
 
 .vercel
