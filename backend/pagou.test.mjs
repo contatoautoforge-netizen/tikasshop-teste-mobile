@@ -8,7 +8,7 @@ const buyer={nome:'Teste Local',email:'qa@example.invalid',telefone:'11912345678
 const body={catalog:'drift-v1',items:{3:1},payment:'pix',installments:1,shipping:2,note:'',address:buyer,expectedTotal:10790,
   attribution:{utm_source:'qa',utm_medium:'cpc',utm_campaign:'camp',utm_content:'video::click::',utm_term:'termo',src:'src',sck:'sck'}};
 const url='https://example.invalid/api/pagou-webhook';
-function fixture({timeout=false}={}) {
+function fixture({timeout=false,validation=false}={}) {
   const files=new Map(),events=[],versions=new Map(),requests=[];
   let tx, writes=0;
   const pg=makePagou({token:'fixture',environment:'sandbox',webhookUrl:url,fetchImpl:async(input,options)=>{
@@ -20,6 +20,9 @@ function fixture({timeout=false}={}) {
       const p=JSON.parse(options.body);
       assert.equal(p.amount,10790);assert.equal(p.products[0].sku,'drift-3');
       assert.equal(p.buyer.document.number,buyer.cpf);assert.equal(p.buyer.phone,'+5511912345678');
+      assert.deepEqual(p.buyer.address,{street:buyer.endereco,number:buyer.numero,neighborhood:buyer.bairro,
+        city:buyer.cidade,state:buyer.estado,zipCode:'01001000',country:'BR'});
+      if(validation && writes===1)return Response.json({errors:[{field:'buyer.address.street',message:buyer.endereco}]},{status:422});
       tx={...p,id:randomUUID(),status:'pending',pix:{qr_code:'local-only',expiration_date:new Date(Date.now()+600000).toISOString()}};
       if(timeout)throw Error('network timeout');
       return Response.json({success:true,data:tx});
@@ -104,4 +107,20 @@ test('pedido histórico sem provedor continua consultando a KirvusPay depois da 
   const [,paid]=await service({key,body:{consultar:true,atualizar:true}});
   assert.equal(paid.status,'paid');
   assert.equal(f.files.get(base+'pix'),oldCharge);
+});
+
+test('recusa definitiva mantém a seleção e permite nova tentativa explícita com uma única chave',async()=>{
+  const f=fixture({validation:true}), key=randomUUID();
+  const [,refused]=await f.handle({key,body});
+  assert.equal(refused.status,'failed');assert.deepEqual(refused.fields,['buyer.address.street']);
+  const [,again]=await f.handle({key,body:{consultar:true,atualizar:true}});
+  assert.deepEqual(again.retry,refused.retry);
+  assert.deepEqual(again.retry.items,body.items);
+  assert.equal(again.retry.shipping,2);assert.equal(again.retry.catalog,body.catalog);
+  assert.equal(f.writes,1);assert.equal(f.events.length,0);
+  const [,accepted]=await f.handle({key:again.retry.key,body});
+  assert.equal(accepted.status,'pending');assert.equal(accepted.code,'local-only');
+  assert.equal(accepted.retry,undefined);
+  assert.equal((await f.handle({key:again.retry.key,body}))[1].numero,accepted.numero);
+  assert.equal(f.writes,2);assert.equal(f.events.length,1);
 });

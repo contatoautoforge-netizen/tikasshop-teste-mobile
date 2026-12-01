@@ -91,7 +91,19 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     const pixExpiresAt=charge && Number.isFinite(charge.expiresAt)
       ? (order.provider==='pagou' ? charge.expiresAt : Math.min(shopDeadline,charge.expiresAt)) : shopDeadline;
     if(state==='pending' && pixExpiresAt<=Date.now())state='expired';
+    const refusal=state==='failed' && !charge && order.provider==='pagou' ? await read(base+'resposta-emissao') : null;
+    const canCorrect=refusal?.httpStatus===422;
+    let retry;
+    if(canCorrect){
+      const hex=createHmac('sha256',secret).update('corrigir/'+order.numero).digest('hex');
+      retry={key:[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20,32)].join('-'),
+        items:Object.fromEntries(order.quote.items.map(item=>[item.id,item.quantity])),
+        catalog:order.quote.items[0]?.productId?.startsWith(drift.prefix+'-') ? drift.id : canada.id,
+        shipping:rates.findIndex(rate=>rate.name===order.quote.method),
+        coupon:order.quote.discount>0,shippingCoupon:order.quote.freightDiscount>0};
+    }
     return {numero:order.numero,total:order.quote.total,pagamento:'pix',provider:order.provider ?? 'kirvus',status:state,
+      ...(retry ? {retry,fields:refusal.fields ?? []} : {}),
       code:state==='pending'?charge.code:undefined,pixExpiresAt};
   }
   async function savedCharge(base) {
@@ -219,8 +231,11 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
       : await issue(intent,buyer,callbackBase+'?pedido='+callbackSlot+'&assinatura='+sign(callbackSlot));}
     catch(error){
       if(error instanceof PixGatewayError || error instanceof PagouError){
-        const diagnostic={at:new Date().toISOString(),httpStatus:error.httpStatus,transactionFailed:Boolean(error.transactionFailed)};
+        const diagnostic={at:new Date().toISOString(),httpStatus:error.httpStatus,transactionFailed:Boolean(error.transactionFailed),
+          ...(error instanceof PagouError ? error.diagnostic : {})};
         await saveOnce(base+'resposta-emissao',diagnostic);
+        if(error instanceof PagouError && error.httpStatus===422)
+          console.warn('Validação Pagou.ai',numero,JSON.stringify(error.diagnostic));
         if(error.transactionFailed || [400,401,403,422].includes(error.httpStatus))await rememberState(base,'failed');
       }
       return [202,await result(base,order,null)];

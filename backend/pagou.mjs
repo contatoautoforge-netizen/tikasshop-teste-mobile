@@ -6,10 +6,28 @@ const states = {pending:'pending', processing:'pending', processed:'pending', pa
 const validId = value => (typeof value === 'string' || Number.isSafeInteger(value)) && /^[a-zA-Z0-9_-]{1,100}$/.test(String(value));
 
 export class PagouError extends Error {
-  constructor(status) {
+  constructor(status, diagnostic = {}) {
     super('Pagou.ai HTTP ' + status);
     this.httpStatus = status;
+    this.diagnostic = diagnostic;
   }
+}
+
+// Keep field paths and the provider's request ID, never the rejected buyer values.
+function validationDiagnostic(problem) {
+  const allowed = /^(?:buyer(?:\.(?:name|email|phone|document(?:\.(?:number|type))?|address(?:\.(?:street|city|state|number|zipCode|neighborhood|country|complement))?))?|products(?:\.\d+(?:\.(?:name|price|quantity|tangible|sku))?)?|external_ref|amount|method|currency|notify_url|ip_address)$/;
+  const errors = problem?.errors;
+  const paths = Array.isArray(errors) ? errors.map(e => e?.field ?? e?.path) : Object.keys(errors ?? {});
+  const fields = [...new Set(paths.map(p => Array.isArray(p) ? p.join('.') : p).filter(p => typeof p === 'string' && allowed.test(p)))];
+  const requestId = typeof problem?.requestId === 'string' && /^[a-f0-9-]{32,36}$/i.test(problem.requestId) ? problem.requestId : undefined;
+  const summary = [problem?.title,problem?.detail,problem?.message,...(Array.isArray(errors) ? errors.map(e=>e?.message) : [])].filter(v=>typeof v==='string').join(' ').toLowerCase();
+  const hints = [
+    ['address',/endere[cç]o|\baddress\b/],['document',/\bcpf\b|\bdocument/],
+    ['ip_address',/\bip[_ ]?address\b|\bip do/],['phone',/telefone|\bphone\b/],
+    ['email',/e-?mail/],['name',/nome completo|full name/],['products',/produto|product/],
+    ['permission',/permiss[aã]o|unauthorized|not enabled|n[aã]o habilitado/]
+  ].filter(([,pattern])=>pattern.test(summary)).map(([hint])=>hint);
+  return {fields,requestId,hints};
 }
 
 export function makePagou({token, environment, webhookUrl, fetchImpl = fetch}) {
@@ -20,7 +38,10 @@ export function makePagou({token, environment, webhookUrl, fetchImpl = fetch}) {
       headers:{Authorization:'Bearer ' + token, 'Content-Type':'application/json'},
       body:payload ? JSON.stringify(payload) : undefined
     }).catch(() => { throw new PagouError(0); });
-    if (!res.ok) throw new PagouError(res.status);
+    if (!res.ok) {
+      const problem = await res.json().catch(() => null);
+      throw new PagouError(res.status,validationDiagnostic(problem));
+    }
     const result = await res.json();
     if (result.success !== true || !result.data) throw Error('Resposta Pagou.ai incompleta');
     return result;
@@ -32,7 +53,9 @@ export function makePagou({token, environment, webhookUrl, fetchImpl = fetch}) {
     const payload = {
       external_ref:order.identifier, amount:order.totalCents, currency:'BRL', method:'pix', notify_url:url.href,
       buyer:{name:buyer.nome, email:buyer.email, phone:'+55' + buyer.telefone.replace(/\D/g,''),
-        document:{type:'CPF',number:buyer.cpf}},
+        document:{type:'CPF',number:buyer.cpf},
+        address:{street:buyer.endereco,number:buyer.numero,complement:buyer.complemento || undefined,
+          neighborhood:buyer.bairro,city:buyer.cidade,state:buyer.estado,zipCode:buyer.cep.replace(/\D/g,''),country:'BR'}},
       products:order.quote.items.map(item => ({sku:item.productId ?? 'canada-' + item.id,
         name:order.quote.product + ' — ' + item.color, price:item.unitCents, quantity:item.quantity, tangible:true}))
     };

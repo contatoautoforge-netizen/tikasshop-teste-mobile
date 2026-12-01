@@ -63,6 +63,12 @@ function showOrderPix(order) {
   document.getElementById('pix-state').textContent=labels[order.status] || 'Consultando o pedido';
   document.getElementById('pix-amount').textContent=brl(order.total);
   document.getElementById('pix-reference').textContent='Pedido '+order.numero;
+  document.getElementById('pix-retry').hidden=!(order.status==='failed' && order.retry?.catalog===catalog.id);
+  const labelsByField={document:'CPF',email:'e-mail',name:'nome completo',phone:'telefone',address:'endereço'};
+  const fields=(order.fields || []).filter(path=>path.startsWith('buyer.')).map(path=>labelsByField[path.split('.')[1]]).filter(Boolean);
+  const validation=document.getElementById('pix-validation');
+  validation.hidden=order.status!=='failed' || !fields.length;
+  validation.textContent=validation.hidden?'':'Confira os dados indicados pela Pagou.ai: '+[...new Set(fields)].join(', ')+'.';
   document.querySelector('.pix-payment').hidden=!pending;
   document.querySelector('.pix-help').hidden=!pending;
   document.querySelector('.pix-expiry').hidden=!timed;

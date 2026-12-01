@@ -9,7 +9,7 @@ if (!params.get('draft')) {
   params.set('draft',id); url.searchParams.set('draft',id);
   history.replaceState(null,'',url);
 }
-const direct = params.has('item');
+const direct = params.has('item') || params.has('revisao');
 const entryKey = direct ? 'product-' + params.get('item') + '-' + (params.get('qty') || 1) : 'cart';
 const draftKey = catalog.prefix + '-venda-pix:' + (params.get('draft') || entryKey);
 const modal = $('#modal');
@@ -33,15 +33,15 @@ function positive(n) { return Number.isSafeInteger(n) && n > 0 && n <= 99999; }
 function initialDraft() {
   const id = Number(params.get('item'));
   const qty = Number(params.get('qty') || 1);
-  const selected = direct && params.get('catalog') === catalog.id && Number.isInteger(id) && id >= 0 && id < catalog.variants.length && positive(qty) ? {[id]:qty} : {};
+  const selected = params.has('item') && params.get('catalog') === catalog.id && Number.isInteger(id) && id >= 0 && id < catalog.variants.length && positive(qty) ? {[id]:qty} : {};
   let saved = {};
   try { saved = JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch {}
   const entries = direct || saved.receipt ? saved.items || selected : readCart();
   return {
     items:Object.fromEntries(Object.entries(entries).filter(([key,n]) => /^\d+$/.test(key) && products[key] && positive(n))),
     attribution:saved.attribution || visitAttribution,
-    coupon:saved.receipt || saved.attempted ? saved.coupon === true : couponIsActive(),
-    shippingCoupon:saved.receipt || saved.attempted ? saved.shippingCoupon === true : shippingCouponIsActive(),
+    coupon:saved.receipt || saved.attempted || params.has('revisao') ? saved.coupon === true : couponIsActive(),
+    shippingCoupon:saved.receipt || saved.attempted || params.has('revisao') ? saved.shippingCoupon === true : shippingCouponIsActive(),
     shipping:[0,1,2].includes(saved.shipping) ? saved.shipping : 2,
     requestKey:saved.requestKey || crypto.randomUUID(),
     receipt:saved.receipt || null,
@@ -453,7 +453,7 @@ window.addEventListener('storage',event=>{
   if(!direct && event.key===storageKey){draft.items=readCart();render();}
 });
 window.addEventListener('pageshow', () => {
-  if (!draft.receipt && !draft.attempted) {
+  if (!draft.receipt && !draft.attempted && !params.has('revisao')) {
     draft.coupon = couponIsActive();
     draft.shippingCoupon = shippingCouponIsActive();
   }
@@ -475,6 +475,20 @@ async function refreshReceipt(checkGateway) {
   } finally {button.disabled=false;}
 }
 $('#pix-refresh').onclick=()=>refreshReceipt(true);
+$('#pix-retry').onclick=()=>{
+  const retry=draft.receipt?.retry;
+  if(!retry || retry.catalog!==catalog.id || draft.receipt.status!=='failed')return;
+  const url=new URL(location.href);
+  const id=crypto.randomUUID();
+  url.hash='';
+  url.searchParams.set('draft',id);
+  url.searchParams.set('revisao','1');
+  sessionStorage.setItem(catalog.prefix+'-venda-pix:'+id,JSON.stringify({
+    items:retry.items,shipping:retry.shipping,coupon:retry.coupon,shippingCoupon:retry.shippingCoupon,
+    requestKey:retry.key,attribution:draft.attribution
+  }));
+  location.assign(url);
+};
 const receivedKey=new URLSearchParams(location.hash.slice(1)).get('pedido');
 if(receivedKey && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(receivedKey)){
   if(receivedKey!==draft.requestKey)draft.receipt=null;

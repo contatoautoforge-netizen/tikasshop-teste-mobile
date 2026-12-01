@@ -168,4 +168,5 @@ details[open]>summary .billing-caret { transform:rotate(-45deg); margin-bottom:0
 #pix-qr { display:block; width:min(100%,250px); height:auto; margin:8px auto; image-rendering:pixelated; }
 
 #pix-refresh { margin:6px 0; padding:8px 0; color:#125557; font-weight:600; text-decoration:underline; }
+#pix-retry:not([hidden]) { display:block; margin:8px 0; padding:10px 14px; border-radius:8px; background:#125557; color:#fff; font-weight:600; }
 #pix-feedback { color:#535353; font-size:12px; }
