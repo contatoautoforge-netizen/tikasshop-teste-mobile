@@ -17,8 +17,7 @@ const catalog = {
     },
     {
       author: 'Rai da Conceição',
-      comment: 'Meu filho amou, muito bom. Comprei em um outro lugar e não prestou, agr esse aqui top.',
-      photo: {file:'luzes', alt:'Vista frontal do triciclo com os LEDs acesos', width:900, height:1200}
+      comment: 'Meu filho amou, muito bom. Comprei em um outro lugar e não prestou, agr esse aqui top.'
     },
     {
       author: 'Juliano Barbosa',
