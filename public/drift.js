@@ -7,6 +7,12 @@ const catalog = {
   monogram: 'BF',
   price: 107.90,
   was: 179.83,
+  reviews: [],
+  photos: [
+    {file:'na-caixa', alt:'Triciclo Fogo e Gelo e peças na caixa', width:675},
+    {file:'montado', alt:'Vista traseira do triciclo montado, com o carregador ao lado', width:900},
+    {file:'luzes', alt:'Vista frontal do triciclo com os LEDs acesos', width:900}
+  ],
   variants: [
     ['Roxo Galaxia', 'galaxia'], ['Amarelo Grafite', 'amarelo'],
     ['Fogo e Gelo', 'fogo-gelo'], ['Spider', 'spider'], ['Preto', 'preto']

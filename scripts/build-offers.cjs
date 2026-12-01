@@ -33,6 +33,42 @@ function write(url, $) {
   fs.writeFileSync(target, $.html());
 }
 
+function renderReviews($, offer) {
+  const section = $('#opinioes');
+  const row = section.find('.review-list li').first().clone();
+  const reviews = offer.reviews;
+  const label = 'Avaliações (' + reviews.length + ')';
+  const link = $('.info-rating').empty().removeAttr('title aria-label');
+  const heading = $('<h2 class="review-heading" id="reviews-title">');
+  if (reviews.length) {
+    const average = (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length)
+      .toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1});
+    link.append($('<span aria-hidden="true">').text('★'), ' ' + average + ' ', $('<b>').text('(' + reviews.length + ')'));
+    link.attr('aria-label', average + ' de 5. ' + label);
+    heading.append($('<span>').text('★ ' + average), ' ' + label);
+  } else {
+    link.text(label);
+    heading.text(label);
+  }
+  section.empty().append(heading);
+  if (reviews.length) {
+    const list = $('<ul class="review-list">').appendTo(section);
+    for (const review of reviews) {
+      const item = row.clone();
+      item.find('.review-avatar').text(review.author.split(/\s+/).map(word => word.charAt(0)).slice(0, 2).join(''));
+      item.find('h3').text(review.author);
+      const stars = $('<span class="review-stars">').attr('aria-label', review.rating + ' de 5 estrelas')
+        .text('★'.repeat(review.rating));
+      item.find('.review-byline p').empty().append(stars);
+      item.find('.review-copy').text(review.comment);
+      item.find('.review-photo').remove();
+      list.append(item);
+    }
+  } else {
+    section.append('<p class="mt-2 text-sm">Ainda não há avaliações para este produto.</p>');
+  }
+}
+
 function renderStore(offer, script) {
   const $ = template('index.html', script, offer);
   const price = offer.price.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
@@ -51,9 +87,15 @@ function renderStore(offer, script) {
   $('.bf-original, .selection-heading s').text(original);
   $('.bf-price > span').not('.bf-discount').html('R$ <strong>' + Math.trunc(offer.price) + '</strong>,' + offer.price.toFixed(2).split('.')[1]);
   $('#pix-price, [data-selection-price]').text(price);
-  $('.info-rating').removeAttr('title').attr('aria-label','Ver avaliações do triciclo')
-    .html('<span aria-hidden="true">★</span> Avaliações <b>(0)</b>');
-  $('#opinioes').empty().append('<h2 class="review-heading" id="reviews-title">Avaliações (0)</h2><p class="mt-2 text-sm">Ainda não há avaliações para este produto.</p>');
+  renderReviews($, offer);
+  const photos = $('<div class="offer-photo-grid">');
+  for (const photo of offer.photos) {
+    const src = '/assets/drift/' + photo.file + '.jpg';
+    const button = $('<button type="button" data-action="zoom">').attr('aria-label', 'Ampliar: ' + photo.alt);
+    button.append($('<img loading="lazy" decoding="async">').attr({src, alt:photo.alt, width:photo.width, height:1200}));
+    photos.append(button);
+  }
+  $('#opinioes').append($('<h3 class="offer-photo-title">').text('Fotos do triciclo'), photos);
   const first = offer.variants[0];
   $('#gallery img, .selection-heading img, #template-zoom img').attr({src:first.images[0], alt:offer.title + ' — ' + first.name});
   for (const sel of ['.info-swatches', '#recomendacoes .variant-grid', '[data-colors]']) {
