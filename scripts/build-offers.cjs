@@ -40,8 +40,9 @@ function renderReviews($, offer) {
   const label = 'Avaliações (' + reviews.length + ')';
   const link = $('.info-rating').empty().removeAttr('title aria-label');
   const heading = $('<h2 class="review-heading" id="reviews-title">');
-  if (reviews.length) {
-    const average = (reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length)
+  const rated = reviews.filter(review => Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5);
+  if (rated.length) {
+    const average = (rated.reduce((sum, review) => sum + review.rating, 0) / rated.length)
       .toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1});
     link.append($('<span aria-hidden="true">').text('★'), ' ' + average + ' ', $('<b>').text('(' + reviews.length + ')'));
     link.attr('aria-label', average + ' de 5. ' + label);
@@ -62,11 +63,23 @@ function renderReviews($, offer) {
       const item = row.clone();
       item.find('.review-avatar').text(review.author.split(/\s+/).map(word => word.charAt(0)).slice(0, 2).join(''));
       item.find('h3').text(review.author);
-      const stars = $('<span class="review-stars">').attr('aria-label', review.rating + ' de 5 estrelas')
-        .text('★'.repeat(review.rating));
-      item.find('.review-byline p').empty().append(stars);
+      const byline = item.find('.review-byline p');
+      if (rated.includes(review)) {
+        const stars = $('<span class="review-stars">').attr('aria-label', review.rating + ' de 5 estrelas')
+          .text('★'.repeat(review.rating));
+        byline.empty().append(stars);
+      } else {
+        byline.remove();
+      }
       item.find('.review-copy').text(review.comment);
-      item.find('.review-photo').remove();
+      const button = item.find('.review-photo');
+      if (review.photo) {
+        const {file, alt, width, height} = review.photo;
+        button.addClass('drift-review-photo').attr('aria-label', 'Ampliar: ' + alt);
+        button.find('img').attr({src:'/assets/drift/' + file + '.jpg', alt, width, height});
+      } else {
+        button.remove();
+      }
       list.append(item);
     }
   } else {
@@ -93,14 +106,6 @@ function renderStore(offer, script) {
   $('.bf-price > span').not('.bf-discount').html('R$ <strong>' + Math.trunc(offer.price) + '</strong>,' + offer.price.toFixed(2).split('.')[1]);
   $('#pix-price, [data-selection-price]').text(price);
   renderReviews($, offer);
-  const photos = $('<div class="offer-photo-grid">');
-  for (const photo of offer.photos) {
-    const src = '/assets/drift/' + photo.file + '.jpg';
-    const button = $('<button type="button" data-action="zoom">').attr('aria-label', 'Ampliar: ' + photo.alt);
-    button.append($('<img loading="lazy" decoding="async">').attr({src, alt:photo.alt, width:photo.width, height:1200}));
-    photos.append(button);
-  }
-  $('#opinioes').append($('<h3 class="offer-photo-title">').text('Fotos do triciclo'), photos);
   const first = offer.variants[0];
   $('#gallery img, .selection-heading img, #template-zoom img').attr({src:first.images[0], alt:offer.title + ' — ' + first.name});
   for (const sel of ['.info-swatches', '#recomendacoes .variant-grid', '[data-colors]']) {
