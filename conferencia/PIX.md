@@ -9,7 +9,12 @@ A vitrine encaminha `/api/pedidos` para `https://kaio-conferencia-pix.vercel.app
 - Preserve `KIRVUS_PUBLIC_KEY`, `KIRVUS_SECRET_KEY`, `BLOB_READ_WRITE_TOKEN` e `UTMIFY_API_TOKEN`. A chave Kirvus existente também participa do fingerprint de pedidos antigos.
 - Na Pagou.ai, configure o webhook de transações em `https://kaio-conferencia-pix.vercel.app/api/pagou-webhook`. Os callbacks por transação usam o mesmo endpoint com o número comercial. O receptor verifica HMAC dos bytes originais e tolera cinco minutos de diferença. A confirmação exige consulta autenticada e correspondência entre referência, transação, total e moeda.
 - A API usa o mesmo número comercial como `external_ref`. O ID Pagou fica no registro do Pix. Pedidos, marcadores financeiros e recibos de entrega à UTMify usam armazenamento privado. Em caso de timeout, a API procura a referência antes de repetir uma criação. Recuperações posteriores consultam o mesmo provedor.
-- Para reverter novas emissões, configure `PIX_PROVIDER=kirvus` e publique novamente o backend com os dois adaptadores. Preserve o webhook e a chave Pagou para cobranças já emitidas. O deploy anterior à migração não entende cobranças Pagou.
+- Para alternar as novas emissões, execute um dos comandos abaixo na raiz do repositório, usando Node.js 20+ e uma sessão com `VERCEL_TOKEN` autorizado para a equipe `kaio-c6d8`. O comando reutiliza os arquivos da versão vigente do serviço, altera o seletor de produção e confere o gateway pelo checkout público. Os dois adaptadores, as credenciais e os webhooks continuam disponíveis para atender aos pedidos já emitidos.
+
+```sh
+node conferencia/trocar-pix.mjs pagou
+node conferencia/trocar-pix.mjs kirvus
+```
 
 ## Verificação
 
