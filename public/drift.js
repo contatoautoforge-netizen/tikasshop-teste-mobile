@@ -8,6 +8,7 @@ const catalog = {
   price: 107.90,
   was: 179.83,
   unitsSold: 789,
+  averageRating: 4.9,
   reviews: [
     {
       author: 'Joana Modesto',

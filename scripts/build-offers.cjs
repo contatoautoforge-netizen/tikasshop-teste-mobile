@@ -38,23 +38,27 @@ function renderReviews($, offer) {
   const row = section.find('.review-list li').first().clone();
   const reviews = offer.reviews;
   const label = 'Avaliações (' + reviews.length + ')';
-  const link = $('.info-rating').empty().removeAttr('title aria-label');
+  const link = $('.info-rating').removeAttr('title').attr('aria-label', label);
+  const star = link.children('span').first().clone();
+  const count = link.children('b').clone().text('(' + reviews.length + ')');
+  const separator = link.children('i').clone();
+  link.empty().append(star);
   const heading = $('<h2 class="review-heading" id="reviews-title">');
   const rated = reviews.filter(review => Number.isInteger(review.rating) && review.rating >= 1 && review.rating <= 5);
-  if (rated.length) {
-    const average = (rated.reduce((sum, review) => sum + review.rating, 0) / rated.length)
-      .toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1});
-    link.append($('<span aria-hidden="true">').text('★'), ' ' + average + ' ', $('<b>').text('(' + reviews.length + ')'));
+  const score = offer.averageRating ?? (rated.length ? rated.reduce((sum, review) => sum + review.rating, 0) / rated.length : null);
+  if (Number.isFinite(score) && score >= 1 && score <= 5) {
+    const average = score.toLocaleString('pt-BR', {minimumFractionDigits:1, maximumFractionDigits:1});
+    link.append(' ' + average + ' ');
     link.attr('aria-label', average + ' de 5. ' + label);
     heading.append($('<span>').text('★ ' + average), ' ' + label);
   } else {
-    link.text(label);
     heading.text(label);
   }
+  link.append(count);
   if (Number.isInteger(offer.unitsSold) && offer.unitsSold > 0) {
     const sales = offer.unitsSold.toLocaleString('pt-BR') + (offer.unitsSold === 1 ? ' vendido' : ' vendidos');
     const accessibleLabel = link.attr('aria-label') || label;
-    link.append('<i aria-hidden="true"></i>', sales).attr('aria-label', accessibleLabel + '. ' + sales);
+    link.append(separator, sales).attr('aria-label', accessibleLabel + '. ' + sales);
   }
   section.empty().append(heading);
   if (reviews.length) {
