@@ -4,7 +4,8 @@ A vitrine encaminha `/api/pedidos` para `https://kaio-conferencia-pix.vercel.app
 
 ## Configuração do backend
 
-- `PIX_PROVIDER` seleciona `pagou` ou `kirvus` para novas intenções. O pedido grava essa escolha antes da emissão. Pedidos históricos sem o campo usam KirvusPay.
+- `PIX_PROVIDER` seleciona `pixnerva`, `pagou` ou `kirvus` para novas intenções. Desde 02/12/2026, a produção usa Pixnerva nos dois catálogos, sem limite de uma emissão. O pedido grava essa escolha antes da emissão. Pedidos históricos sem o campo usam KirvusPay. Os callbacks dos três provedores continuam atendendo as cobranças correspondentes.
+- A Pixnerva usa `PIXNERVA_API_KEY` e `PIXNERVA_WEBHOOK_SECRET` no backend. A URL de produção é `https://kaio-conferencia-pix.vercel.app/api/pixnerva-webhook`. O status financeiro vem da consulta autenticada ao provedor. Cada atendimento do webhook tem recibos próprios, e os envios à UTMify continuam deduplicados por pedido e estado.
 - `PAGOU_API_SECRET` é o token Bearer do ambiente. `PAGOU_WEBHOOK_TOKEN` é o Security Token do webhook de transações. Configure ambos como segredos na Vercel. Produção usa `api.pagou.ai`. Os outros ambientes usam `api.sandbox.pagou.ai` e exigem credenciais, webhook e armazenamento de teste separados.
 - Preserve `KIRVUS_PUBLIC_KEY`, `KIRVUS_SECRET_KEY`, `BLOB_READ_WRITE_TOKEN` e `UTMIFY_API_TOKEN`. A chave Kirvus existente também participa do fingerprint de pedidos antigos.
 - Na Pagou.ai, configure o webhook de transações em `https://kaio-conferencia-pix.vercel.app/api/pagou-webhook`. Os callbacks por transação usam o mesmo endpoint com o número comercial. O receptor verifica HMAC dos bytes originais e tolera cinco minutos de diferença. A confirmação exige consulta autenticada e correspondência entre referência, transação, total e moeda.
@@ -14,6 +15,7 @@ A vitrine encaminha `/api/pedidos` para `https://kaio-conferencia-pix.vercel.app
 ```sh
 node conferencia/trocar-pix.mjs pagou
 node conferencia/trocar-pix.mjs kirvus
+node conferencia/trocar-pix.mjs pixnerva
 ```
 
 ## Verificação

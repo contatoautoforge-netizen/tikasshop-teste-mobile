@@ -1,5 +1,7 @@
 # Piloto Pixnerva da Tikasshop
 
+O limite de uma emissão descrito abaixo é histórico. Em 02/12/2026, a loja autorizou Pixnerva como padrão para todos os novos pedidos. A configuração vigente está em [PIX.md](PIX.md).
+
 Preparação local a partir de `main` em `083bf20`. O backend de referência é `kaio-conferencia-pix`, deployment `dpl_HEQx9VHQ9gaCpJ2FCwNjqZuwgsJM`. O checkout continua usando `/api/pedidos`, encaminhado a `/api/vendas`. O código de vendas, os adaptadores anteriores e o emissor UTMify foram comparados com o manifesto desse deployment.
 
 ## Alcance
