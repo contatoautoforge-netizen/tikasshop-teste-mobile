@@ -31,17 +31,21 @@ test('prévia: timeout, concorrência, consulta, webhook e atribuição converge
   assert.deepEqual(events.map(e=>e.status),['waiting_payment']);
   assert.equal(store.get('vendas/'+receipt.numero+'/pedido').environment,'preview');
   assert.equal(sale.externalId,prefix+receipt.numero);
-  async function notify(change={},valid=true){
-    const data=JSON.stringify({event:'sale.paid',data:{externalId:sale.externalId,id:sale.id,paymentMethod:'PIX',amount:107.90,...change}});
+  const receipts=[];
+  async function notify(change={},valid=true,event='sale.pending'){
+    const data=JSON.stringify({event,data:{externalId:sale.externalId,id:sale.id,paymentMethod:'PIX',amount:107.90,...change}});
     const stamp=String(Math.floor(Date.now()/1000)),sig=createHmac('sha256',valid?'token':'errado').update(stamp+'.'+data).digest('hex');
     const q=new Request('https://teste.invalid/hook',{method:'POST',body:data,headers:{'x-pixnerva-timestamp':stamp,'x-pixnerva-signature':sig}});
-    return (await nervaWebhook(q,'token',handle)).status;
+    return (await nervaWebhook(q,'token',handle,{audit:async x=>receipts.push(x),reference:gateway.reference})).status;
   }
   assert.equal(await notify({},false),403);assert.equal(await notify({amount:1}),409);
   assert.equal(await notify({id:'outra-venda'}),409);assert.equal(await notify(),200);
   assert.equal(events.length,1);
   sale.status='expired';await notify();assert.equal((await handle({key,body:{consultar:true}}))[1].status,'expired');
-  sale.status='paid';assert.equal(await notify(),200);assert.equal(await notify(),200);
+  assert.equal(await notify({},true,'sale.paid'),503);
+  sale.status='paid';assert.equal(await notify({externalId:undefined,amount:'107.90'},true,'sale.paid'),200);
+  assert.equal(await notify({},true,'sale.paid'),200);
+  assert.equal(receipts.filter(r=>r.event==='sale.paid' && r.status===200 && r.state==='paid' && r.authenticated).length,2);
   sale.status='pending';await notify();
   assert.equal((await handle({key,body:{consultar:true}}))[1].status,'paid');
   assert.deepEqual(events.map(e=>e.status),['waiting_payment','paid']);

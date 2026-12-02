@@ -2,6 +2,11 @@ import {createHmac,timingSafeEqual} from 'node:crypto';
 const root='https://pixnerva.com.br/api/sales';
 const idOK=v=>typeof v==='string' && /^[\w-]{1,128}$/.test(v);
 const states=new Set(['pending','paid','failed','expired','refunded']);
+const amountCents=value=>{
+  if(typeof value!=='number' && !(typeof value==='string' && /^\d+(?:\.\d{1,2})?$/.test(value)))return NaN;
+  const n=Number(value);
+  return Number.isFinite(n) && n>=0 ? Math.round(n*100) : NaN;
+};
 export const prefix='tikasshop-preview-';
 export class NervaError extends Error {
   constructor(httpStatus){super('Pixnerva HTTP '+httpStatus);this.httpStatus=httpStatus;}
@@ -16,7 +21,7 @@ export function makePixnerva({key,fetchImpl=fetch}) {
     return r.json();
   }
   function decode(s,ref,cents,created){
-    if(!idOK(s.id)||!states.has(s.status)||!Number.isFinite(s.amount)||Math.round(s.amount*100)!==cents||
+    if(!idOK(s.id)||!states.has(s.status)||amountCents(s.amount)!==cents||
       (s.externalId!=null && s.externalId!==ref)||(s.paymentMethod!=null && s.paymentMethod!=='PIX')||
       (s.currency!=null && s.currency!=='BRL'))throw Error('Cobrança Pixnerva divergente');
     const at=Date.parse(s.createdAt || created);
@@ -69,9 +74,15 @@ export function makePixnerva({key,fetchImpl=fetch}) {
     const charge=decode(s,ref,order.totalCents,order.createdAt);
     return {...charge,code:s.status==='pending'?charge.code:null};
   }
-  return {issue,lookup};
+  async function reference(saleId){
+    if(!idOK(saleId))return null;
+    const detail=await request('/'+encodeURIComponent(saleId));
+    if(detail.id!==saleId)throw Error('Resposta de outra cobrança');
+    return detail.externalId;
+  }
+  return {issue,lookup,reference};
 }
-export async function nervaWebhook(req,secret,handle){
+export async function nervaWebhook(req,secret,handle,{audit=async()=>{},reference}={}){
   const reply=status=>new Response(null,{status});
   if(req.method!=='POST')return reply(405);
   const stamp=req.headers.get('x-pixnerva-timestamp'),signature=req.headers.get('x-pixnerva-signature');
@@ -83,11 +94,34 @@ export async function nervaWebhook(req,secret,handle){
   if(!timingSafeEqual(mac,Buffer.from(signature,'hex')))return reply(403);
   let message;try{message=JSON.parse(raw)}catch{return reply(400)}
   const d=message?.data;
-  if(!['sale.pending','sale.paid','sale.failed','sale.expired','sale.refunded','sale.status_changed'].includes(message?.event) ||
-    !d?.externalId?.startsWith(prefix))return reply(200);
-  const numero=d.externalId.slice(prefix.length);
-  if(!/^MV-[a-f0-9]{32}$/.test(numero)||!idOK(d.id)||!Number.isFinite(d.amount)||d.paymentMethod!=='PIX')return reply(400);
-  const [status]=await handle({nervaEvent:{numero,saleId:d.id,amount:Math.round(d.amount*100)}});
-  return reply(status);
+  if(!['sale.pending','sale.paid','sale.failed','sale.expired','sale.refunded','sale.status_changed'].includes(message?.event))return reply(200);
+  if(!idOK(d?.id))return reply(400);
+  const receivedAt=new Date().toISOString();
+  const entry={source:'webhook',receivedAt,event:message.event,saleId:d.id,authenticated:true};
+  let stage='referencia',status=503,outcome='repetir',state=null;
+  try{
+    const ref=d.externalId ?? await reference?.(d.id);
+    if(typeof ref!=='string')throw Error('Referência indisponível');
+    if(!ref.startsWith(prefix))return reply(200);
+    const numero=ref.slice(prefix.length);
+    if(!/^MV-[a-f0-9]{32}$/.test(numero))return reply(400);
+    entry.numero=numero;
+    stage='recepcao';
+    await audit({...entry,stage});
+    const amount=amountCents(d.amount);
+    if(!Number.isSafeInteger(amount) || (d.paymentMethod!=null && d.paymentMethod!=='PIX')){
+      status=400;outcome='dados_invalidos';
+    }else{
+      stage='conciliacao';
+      const [http,data]=await handle({nervaEvent:{numero,saleId:d.id,amount,event:message.event}});
+      status=http;state=data?.state??null;outcome=data?.outcome??(http===200?'processado':'repetir');
+    }
+    stage='resultado';
+    await audit({...entry,stage,status,state,outcome});
+    return reply(status);
+  }catch(error){
+    console.warn('pixnerva_webhook',JSON.stringify({...entry,stage,status:503,outcome:'repetir',errorType:error?.name,providerHttp:error?.httpStatus}));
+    return reply(503);
+  }
 }
 

@@ -153,12 +153,16 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     if(nervaEvent){
       const base='vendas/'+nervaEvent.numero+'/';
       const order=await read(base+'pedido');
-      if(!order || order.provider!=='pixnerva' || order.environment!=='preview')return [200,{}];
-      if(nervaEvent.amount!==order.quote.total)return [409,{}];
+      if(!order)return [503,{outcome:'pedido_indisponivel'}];
+      if(order.provider!=='pixnerva' || order.environment!=='preview')return [409,{outcome:'ambiente_divergente'}];
+      if(nervaEvent.amount!==order.quote.total)return [409,{outcome:'valor_divergente'}];
       const verified=await reconcile(base,order,await savedCharge(base),nervaEvent.saleId);
-      if(!verified)return [409,{}];
-      if(['pending','paid'].includes(verified.status) && !await syncTracking(base,order))return [503,{}];
-      return [200,{}];
+      if(!verified)return [409,{outcome:'cobranca_divergente'}];
+      if(nervaEvent.event==='sale.paid' && !['paid','refunded','charged_back'].includes(verified.status))
+        return [503,{outcome:'aguardando_confirmacao_da_api',state:verified.status}];
+      if(['pending','paid'].includes(verified.status) && !await syncTracking(base,order))
+        return [503,{outcome:'rastreamento_pendente',state:verified.status}];
+      return [200,{outcome:'conciliado',state:verified.status}];
     }
     if(pagouEvent){
       const base='vendas/'+pagouEvent.numero+'/';

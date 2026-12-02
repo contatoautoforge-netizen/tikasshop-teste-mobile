@@ -1,5 +1,5 @@
 import {get,put} from '@vercel/blob';
-import {createHmac} from 'node:crypto';
+import {createHmac,randomUUID} from 'node:crypto';
 import {salesHandler} from './vendas.mjs';
 import {makePixnerva,nervaWebhook} from './pixnerva.mjs';
 
@@ -19,7 +19,8 @@ async function writeVersion(path,value,etag){
   return b.etag;
 }
 const read=async path=>(await readVersion(path))?.value;
-const handle=salesHandler({newProvider:'pixnerva',pixnerva:makePixnerva({key}),secret,read,readVersion,writeVersion,insert:writeVersion,
+const pixnerva=makePixnerva({key});
+const handle=salesHandler({newProvider:'pixnerva',pixnerva,secret,read,readVersion,writeVersion,insert:writeVersion,
   async publishOrder(payload){
     // Only the preview store receives the event. Exclude customer details from the test receipt.
     const {customer,...event}=payload;
@@ -47,7 +48,12 @@ export async function orders(req){
   catch{return Response.json({error:'Não foi possível consultar ou emitir agora.'},{status:503,headers});}
 }
 export async function webhook(req){
-  if(process.env.VERCEL_ENV!=='preview')return new Response(null,{status:503});
-  try{return await nervaWebhook(req,signing,handle);}catch{return new Response(null,{status:503});}
+  if(!ready())return new Response(null,{status:503});
+  const attempt=randomUUID();
+  const audit=async record=>{
+    await writeVersion('vendas/'+record.numero+'/webhooks/'+attempt+'/'+record.stage,record);
+    console.info('pixnerva_webhook',JSON.stringify({...record,attempt}));
+  };
+  return nervaWebhook(req,signing,handle,{audit,reference:pixnerva.reference});
 }
 
