@@ -1,19 +1,31 @@
-import {createHmac} from 'node:crypto';
+import {createHmac,randomUUID} from 'node:crypto';
 import {get,put} from '@vercel/blob';
 import {createPixCharge} from '../backend/kirvuspay.mjs';
 import {salesHandler} from '../backend/vendas.mjs';
 import {makePagou,pagouNotification} from '../backend/pagou.mjs';
 import {postUtmOrder} from '../backend/utmify.mjs';
+import {makePixnerva,nervaWebhook} from '../backend/pixnerva.mjs';
+import {pilotSelector} from '../backend/piloto-pixnerva.mjs';
 const apiBase='https://app.kirvuspay.com.br/api/v1';
 const callbackBase='https://kaio-conferencia-pix.vercel.app/api/vendas';
 const publicKey=process.env.KIRVUS_PUBLIC_KEY,secretKey=process.env.KIRVUS_SECRET_KEY;
 const newProvider=process.env.PIX_PROVIDER || 'kirvus';
+const production=process.env.VERCEL_ENV==='production';
+const signing=process.env.PIXNERVA_WEBHOOK_SECRET;
+const pixnerva=production && process.env.PIXNERVA_API_KEY && signing
+  ? makePixnerva({key:process.env.PIXNERVA_API_KEY}) : undefined;
 async function readVersion(path) {
   const item=await get(path+'.json',{access:'private',useCache:false});
   return item ? {value:await new Response(item.stream).json(),etag:item.blob.etag} : null;
 }
+async function writeVersion(path,value,etag){
+  const condition=etag===undefined ? {allowOverwrite:false} : {ifMatch:etag};
+  const written=await put(path+'.json',JSON.stringify(value),{access:'private',addRandomSuffix:false,contentType:'application/json',...condition});
+  return written.etag;
+}
 const handle=salesHandler({
   newProvider,
+  pixnerva,selectPilot:pilotSelector({readVersion,writeVersion}),
   pagou:makePagou({token:process.env.PAGOU_API_SECRET,
     environment:process.env.VERCEL_ENV==='production' ? 'production' : 'sandbox',
     webhookUrl:process.env.VERCEL_ENV==='production' ? 'https://kaio-conferencia-pix.vercel.app/api/pagou-webhook'
@@ -21,11 +33,7 @@ const handle=salesHandler({
   secret:secretKey,callbackBase,publishOrder:process.env.VERCEL_ENV==='preview' ? undefined : postUtmOrder,
   read:async path=>(await readVersion(path))?.value,
   readVersion,
-  async writeVersion(path,value,etag) {
-    const condition=etag===undefined ? {allowOverwrite:false} : {ifMatch:etag};
-    const written=await put(path+'.json',JSON.stringify(value),{access:'private',addRandomSuffix:false,contentType:'application/json',...condition});
-    return written.etag;
-  },
+  writeVersion,
   insert:(path,value)=>put(path+'.json',JSON.stringify(value),{access:'private',addRandomSuffix:false,allowOverwrite:false,contentType:'application/json'}),
   async allowCreation(cpf,numero){
     const bucket=Math.floor(Date.now()/300000);
@@ -52,6 +60,14 @@ const handle=salesHandler({
 });
 export function receivePagou(request){
   return pagouNotification(request,handle,process.env.PAGOU_WEBHOOK_TOKEN);
+}
+export function receivePixnerva(request){
+  if(!pixnerva)return new Response(null,{status:503});
+  const attempt=randomUUID();
+  return nervaWebhook(request,signing,handle,{reference:pixnerva.reference,async audit(record){
+    await writeVersion('vendas/'+record.numero+'/webhooks/'+attempt+'/'+record.stage,record);
+    console.info('pixnerva_webhook',JSON.stringify({...record,attempt}));
+  }});
 }
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');
