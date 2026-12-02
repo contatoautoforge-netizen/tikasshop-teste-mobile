@@ -21,6 +21,8 @@ O cadastro empresarial na Pixnerva mostra FCS NEGOCIOS ONLINE LTDA. O campo de n
 
 ## Reversão e conferência
 
+A loja confirmou que a expedição acompanha o backend da Tikasshop ou a UTMify. O endereço completo, a variante, a quantidade e o frete ficam no pedido do backend. O envio existente à UTMify leva o mesmo número de pedido, os itens, a atribuição e o estado financeiro. A equipe pode localizar o endereço no backend pelo número do pedido. A primeira venda real permitirá conferir também a entrada no acompanhamento operacional.
+
 Fechar se houver recebedor, valor ou ID divergente, recusa inesperada, confirmação inconclusiva, entrega de webhook com falhas persistentes ou duplicidade no acompanhamento. O comando `fechar` só encerra a seleção. Preservar adaptador, credenciais e callback até concluir o ciclo financeiro da venda, inclusive eventuais estornos. Uma reversão ao binário anterior impediria o acompanhamento da cobrança Pixnerva.
 
 Após o primeiro pagamento comunicado, usar `conferir` para ler a cobrança na conta Pixnerva, o marcador persistido de pagamento, as entregas assinadas e os recibos do envio à UTMify. O comando usa apenas leituras. Correlacionar o mesmo número no checkout reaberto, no painel da UTMify e na expedição. A ausência do evento real `sale.paid` permanece pendente mesmo quando a consulta à API já mostra `paid`. O checkout pode ficar fechado durante a entrega do webhook. O envio dos eventos segue as regras existentes da loja.
