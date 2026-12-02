@@ -1,3 +1,4 @@
+import {NervaError} from './pixnerva.mjs';
 import {createHash,createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import canada from '../public/catalog.js';
 import drift from '../public/drift.js';
@@ -47,7 +48,7 @@ export function quote(body) {
 
 // The private order ID and the gateway reference are distinct. Only the browser holds the retrieval key.
 export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,allowCreation,secret,callbackBase,publishOrder,
-  newProvider='kirvus',pagou}) {
+  newProvider='kirvus',pagou,pixnerva}) {
   const sign=id=>createHmac('sha256',secret).update('venda/'+id).digest('hex');
   async function saveOnce(path,value) {
     try {await insert(path,value);return true;}
@@ -110,6 +111,18 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     return await read(base+'recuperado') || await read(base+'pix');
   }
   async function reconcile(base,order,charge,notificationId) {
+    if(order.provider==='pixnerva'){
+      if(order.environment!=='preview' || !pixnerva)return null;
+      const verified=await pixnerva.lookup(order,charge,notificationId);
+      if(!verified)return null;
+      if(!charge || (!charge.code && verified.charge.code)){
+        await saveOnce(base+'recuperado',verified.charge);
+        charge=await savedCharge(base);
+        if(charge?.saleId!==verified.charge.saleId)return null;
+      }
+      await rememberState(base,verified.state);
+      return result(base,order,charge);
+    }
     if(order.provider==='pagou'){
       if(notificationId && charge && notificationId!==charge.transactionId)return null;
       const verified=await pagou.lookup(order,charge?.transactionId ?? notificationId);
@@ -136,7 +149,17 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     await rememberState(base,state);
     return result(base,order,charge);
   }
-  return async ({key,body,callback,signature,pagouEvent})=>{
+  return async ({key,body,callback,signature,pagouEvent,nervaEvent})=>{
+    if(nervaEvent){
+      const base='vendas/'+nervaEvent.numero+'/';
+      const order=await read(base+'pedido');
+      if(!order || order.provider!=='pixnerva' || order.environment!=='preview')return [200,{}];
+      if(nervaEvent.amount!==order.quote.total)return [409,{}];
+      const verified=await reconcile(base,order,await savedCharge(base),nervaEvent.saleId);
+      if(!verified)return [409,{}];
+      if(['pending','paid'].includes(verified.status) && !await syncTracking(base,order))return [503,{}];
+      return [200,{}];
+    }
     if(pagouEvent){
       const base='vendas/'+pagouEvent.numero+'/';
       const order=await read(base+'pedido');
@@ -169,7 +192,7 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
       }
       const base='vendas/'+numero+'/';
       const order=await read(base+'pedido');if(!order)return [404,{}];
-      if(order.provider==='pagou')return [403,{}];
+      if(order.provider && order.provider!=='kirvus')return [403,{}];
       const charge=await read(base+'pix') || await read(base+'recuperado');
       if(!charge?.webhookTokenHash){
         const verified=await reconcile(base,order,charge);
@@ -207,8 +230,8 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     if(typeof body.note!=='string' || body.note.length>200)return [422,{error:'Nota do pedido inválida.'}];
     const {cpf,...shippingAddress}=buyer;
     const fingerprint=createHmac('sha256',secret).update(JSON.stringify([totals,buyer,body.note])).digest('hex');
-    if(!['kirvus','pagou'].includes(newProvider))throw Error('Provedor Pix inválido');
-    const order={numero,provider:newProvider,externalRef:numero,createdAt:new Date().toISOString(),quote:totals,shippingAddress,note:body.note,fingerprint,
+    if(!['kirvus','pagou','pixnerva'].includes(newProvider) || (newProvider==='pixnerva' && !pixnerva))throw Error('Provedor Pix inválido');
+    const order={numero,provider:newProvider,...(newProvider==='pixnerva'?{environment:'preview'}:{}),externalRef:numero,createdAt:new Date().toISOString(),quote:totals,shippingAddress,note:body.note,fingerprint,
       attribution:trackingParameters(body.attribution)};
     const prior=await read(base+'pedido');
     if(!prior && allowCreation && !await allowCreation(buyer.cpf,numero))return [429,{error:'Muitas emissões em sequência. Aguarde alguns minutos e consulte seus pedidos anteriores.'}];
@@ -216,7 +239,7 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
       const saved=prior || await read(base+'pedido');
       if(saved.fingerprint!==fingerprint)return [409,{error:'Este pedido já foi enviado com outra seleção. Reabra o pedido original.'}];
       const existing=await savedCharge(base);
-      if(saved.provider==='pagou' && !existing?.code){
+      if(['pixnerva','pagou'].includes(saved.provider) && !existing?.code){
         const verified=await reconcile(base,saved,existing);
         if(verified){
           if(['pending','paid'].includes(verified.status))await tryTracking(base,saved);
@@ -227,10 +250,10 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     }
     let charge;
     const intent={identifier:numero,createdAt:order.createdAt,totalCents:totals.total,quote:totals};
-    try {charge=order.provider==='pagou' ? await pagou.issue(intent,buyer)
+    try {charge=order.provider==='pixnerva' ? await pixnerva.issue(intent,buyer) : order.provider==='pagou' ? await pagou.issue(intent,buyer)
       : await issue(intent,buyer,callbackBase+'?pedido='+callbackSlot+'&assinatura='+sign(callbackSlot));}
     catch(error){
-      if(error instanceof PixGatewayError || error instanceof PagouError){
+      if(error instanceof PixGatewayError || error instanceof PagouError || error instanceof NervaError){
         const diagnostic={at:new Date().toISOString(),httpStatus:error.httpStatus,transactionFailed:Boolean(error.transactionFailed),
           ...(error instanceof PagouError ? error.diagnostic : {})};
         await saveOnce(base+'resposta-emissao',diagnostic);
@@ -242,7 +265,7 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     }
     charge.issuedAt=Date.now();
     await saveOnce(base+'pix',charge);
-    if(order.provider==='pagou' && !charge.code){
+    if(['pagou','pixnerva'].includes(order.provider) && !charge.code){
       const verified=await reconcile(base,order,charge);
       if(verified){
         if(['paid','pending'].includes(verified.status))await tryTracking(base,order);

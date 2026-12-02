@@ -1,0 +1,51 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID,createHmac} from 'node:crypto';
+import {makePixnerva,nervaWebhook,prefix} from './pixnerva.mjs';
+import {salesHandler} from './vendas.mjs';
+
+test('prévia: timeout, concorrência, consulta, webhook e atribuição convergem para uma venda',async()=>{
+  const buyer={nome:'Teste Local',email:'qa@example.invalid',telefone:'11912345678',cpf:'52998224725',cep:'01001000',endereco:'Rua Teste',numero:'1',bairro:'Centro',cidade:'São Paulo',estado:'SP'};
+  const body={catalog:'drift-v1',items:{0:1},payment:'pix',installments:1,shipping:2,note:'',address:buyer,expectedTotal:10790,attribution:{utm_source:'preview',utm_content:'video::clique::'}};
+  const key=randomUUID(),store=new Map(),stamps=new Map(),events=[];
+  let sale,posts=0;
+  const gateway=makePixnerva({key:'teste-local',fetchImpl:async(url,opts)=>{
+    assert.equal(opts.headers['x-api-key'],'teste-local');
+    if(opts.method==='POST'){
+      const p=JSON.parse(opts.body);assert.equal(p.amount,107.90);assert.equal(p.items[0].unitPrice,107.90);
+      assert.equal(opts.headers['idempotency-key'],p.externalId);
+      assert.equal(p.tracking,undefined);assert.equal(p.postbackUrl,undefined);posts++;
+      sale={...p,id:'s-1',transactionId:'tx-1',status:'pending',paymentMethod:'PIX',pixCode:'SIMULADO-SEM-VALOR'};
+      throw Error('timeout após criação');
+    }
+    return Response.json(url.includes('?')?{data:sale?[sale]:[],total:sale?1:0}:sale);
+  }});
+  const handle=salesHandler({newProvider:'pixnerva',pixnerva:gateway,secret:'fixture',read:async k=>store.get(k),
+    insert:async(k,v)=>{if(store.has(k))throw Error('exists');store.set(k,v);},
+    readVersion:async k=>store.has(k)?{value:store.get(k),etag:stamps.get(k)}:null,
+    writeVersion:async(k,v,expected)=>{if(stamps.get(k)!==expected)throw Error('race');const id=randomUUID();stamps.set(k,id);store.set(k,v);return id;},
+    publishOrder:async event=>events.push(event)});
+  await Promise.all([handle({key,body}),handle({key,body})]);
+  const [,receipt]=await handle({key,body:{consultar:true,atualizar:true}});
+  assert.equal(posts,1);assert.equal(receipt.code,sale.pixCode);assert.equal(receipt.total,10790);
+  assert.deepEqual(events.map(e=>e.status),['waiting_payment']);
+  assert.equal(store.get('vendas/'+receipt.numero+'/pedido').environment,'preview');
+  assert.equal(sale.externalId,prefix+receipt.numero);
+  async function notify(change={},valid=true){
+    const data=JSON.stringify({event:'sale.paid',data:{externalId:sale.externalId,id:sale.id,paymentMethod:'PIX',amount:107.90,...change}});
+    const stamp=String(Math.floor(Date.now()/1000)),sig=createHmac('sha256',valid?'token':'errado').update(stamp+'.'+data).digest('hex');
+    const q=new Request('https://teste.invalid/hook',{method:'POST',body:data,headers:{'x-pixnerva-timestamp':stamp,'x-pixnerva-signature':sig}});
+    return (await nervaWebhook(q,'token',handle)).status;
+  }
+  assert.equal(await notify({},false),403);assert.equal(await notify({amount:1}),409);
+  assert.equal(await notify({id:'outra-venda'}),409);assert.equal(await notify(),200);
+  assert.equal(events.length,1);
+  sale.status='expired';await notify();assert.equal((await handle({key,body:{consultar:true}}))[1].status,'expired');
+  sale.status='paid';assert.equal(await notify(),200);assert.equal(await notify(),200);
+  sale.status='pending';await notify();
+  assert.equal((await handle({key,body:{consultar:true}}))[1].status,'paid');
+  assert.deepEqual(events.map(e=>e.status),['waiting_payment','paid']);
+  assert.deepEqual(events[1].trackingParameters,events[0].trackingParameters);
+  assert.equal(events[1].trackingParameters.utm_content,body.attribution.utm_content);
+});
+

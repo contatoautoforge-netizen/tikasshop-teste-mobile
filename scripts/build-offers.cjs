@@ -1,3 +1,4 @@
+if (process.env.VERCEL_ENV === 'production') throw Error('Esta branch é exclusiva de preview.');
 // Render product-specific HTML before deployment so browsers never preload another offer's media.
 const fs = require('node:fs');
 const path = require('node:path');
