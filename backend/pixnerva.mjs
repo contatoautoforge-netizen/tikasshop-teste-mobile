@@ -36,6 +36,13 @@ export function makePixnerva({key,fetchImpl=fetch}) {
         const list=await request('?'+query);
         const found=list.data.find(s=>s.externalId===ref);
         if(found){id=found.id;break;}
+        // Some list responses omit externalId. Confirm the reference on the detail before binding a payment.
+        for(const item of list.data){
+          if(item.externalId!=null || !idOK(item.id) || Math.round(item.amount*100)!==order.quote.total)continue;
+          const detail=await request('/'+encodeURIComponent(item.id));
+          if(detail.id===item.id && detail.externalId===ref){id=item.id;break;}
+        }
+        if(id)break;
         if(list.data.length<20 || page*20>=list.total)break;
       }
     }

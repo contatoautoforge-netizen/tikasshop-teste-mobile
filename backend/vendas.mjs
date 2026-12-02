@@ -246,6 +246,17 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
           return [200,verified];
         }
       }
+      if(saved.provider==='pixnerva' && !existing && (await result(base,saved,null)).status==='processing'){
+        const age=Date.now()-Date.parse(saved.createdAt);
+        if(age>=120000 && age<23*3600000){
+          // Only an explicit repeat supplies the original buyer, verified above by fingerprint.
+          const recovered=await pixnerva.issue({identifier:numero,createdAt:saved.createdAt,totalCents:saved.quote.total,quote:saved.quote},buyer);
+          await saveOnce(base+'pix',{...recovered,issuedAt:Date.now()});
+          const persisted=await savedCharge(base);
+          if(persisted?.code)await tryTracking(base,saved);
+          return [200,await result(base,saved,persisted)];
+        }
+      }
       return [200,await result(base,saved,existing)];
     }
     let charge;
