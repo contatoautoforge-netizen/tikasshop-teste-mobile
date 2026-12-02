@@ -242,9 +242,11 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     const fingerprint=createHmac('sha256',secret).update(JSON.stringify([totals,buyer,body.note])).digest('hex');
     const prior=await read(base+'pedido');
     if(!prior && allowCreation && !await allowCreation(buyer.cpf,numero))return [429,{error:'Muitas emissões em sequência. Aguarde alguns minutos e consulte seus pedidos anteriores.'}];
-    if(!['kirvus','pagou'].includes(newProvider))throw Error('Provedor padrão inválido');
+    if(!['kirvus','pagou','pixnerva'].includes(newProvider) || (newProvider==='pixnerva' && !pixnerva))
+      throw Error('Provedor padrão indisponível');
     const pilot=!prior && newProvider==='kirvus' && pixnerva && selectPilot && await selectPilot(numero,totals);
-    const order={numero,provider:pilot?'pixnerva':newProvider,...(pilot?{environment:'production',pilot:'drift-1'}:{}),
+    const provider=pilot?'pixnerva':newProvider;
+    const order={numero,provider,...(provider==='pixnerva'?{environment:'production'}:{}),...(pilot?{pilot:'drift-1'}:{}),
       externalRef:numero,createdAt:new Date().toISOString(),quote:totals,shippingAddress,note:body.note,fingerprint,
       attribution:trackingParameters(body.attribution)};
     if(prior || !await saveOnce(base+'pedido',order)){

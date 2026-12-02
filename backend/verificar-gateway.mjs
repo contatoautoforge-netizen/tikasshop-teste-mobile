@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 
 const [provider, reference] = process.argv.slice(2);
-if (!['kirvus','pagou'].includes(provider) || process.env.PIX_PROVIDER !== provider)
+if (!['kirvus','pagou','pixnerva'].includes(provider) || process.env.PIX_PROVIDER !== provider)
   throw Error('O seletor de produção diverge do gateway solicitado.');
 
 for (const key of ['KIRVUS_PUBLIC_KEY','KIRVUS_SECRET_KEY','PAGOU_API_SECRET',
@@ -10,7 +10,9 @@ for (const key of ['KIRVUS_PUBLIC_KEY','KIRVUS_SECRET_KEY','PAGOU_API_SECRET',
   if (!process.env[key]) throw Error('Configuração ausente: '+key);
 }
 
-if (provider === 'pagou') {
+if(provider==='pixnerva'){
+  await import('./verificar-piloto-pixnerva.mjs');
+} else if (provider === 'pagou') {
   process.argv.push('--ativar');
   await import('./verificar-pagou.mjs');
 } else {

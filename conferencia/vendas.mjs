@@ -5,7 +5,6 @@ import {salesHandler} from '../backend/vendas.mjs';
 import {makePagou,pagouNotification} from '../backend/pagou.mjs';
 import {postUtmOrder} from '../backend/utmify.mjs';
 import {makePixnerva,nervaWebhook} from '../backend/pixnerva.mjs';
-import {pilotSelector} from '../backend/piloto-pixnerva.mjs';
 const apiBase='https://app.kirvuspay.com.br/api/v1';
 const callbackBase='https://kaio-conferencia-pix.vercel.app/api/vendas';
 const publicKey=process.env.KIRVUS_PUBLIC_KEY,secretKey=process.env.KIRVUS_SECRET_KEY;
@@ -25,7 +24,7 @@ async function writeVersion(path,value,etag){
 }
 const handle=salesHandler({
   newProvider,
-  pixnerva,selectPilot:pilotSelector({readVersion,writeVersion}),
+  pixnerva,
   pagou:makePagou({token:process.env.PAGOU_API_SECRET,
     environment:process.env.VERCEL_ENV==='production' ? 'production' : 'sandbox',
     webhookUrl:process.env.VERCEL_ENV==='production' ? 'https://kaio-conferencia-pix.vercel.app/api/pagou-webhook'
@@ -72,7 +71,7 @@ export function receivePixnerva(request){
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');
   if(req.method==='HEAD'){
-    const configured=publicKey && secretKey && (newProvider==='kirvus' ||
+    const configured=publicKey && secretKey && (newProvider==='kirvus' || (newProvider==='pixnerva' && pixnerva) ||
       (newProvider==='pagou' && process.env.PAGOU_API_SECRET && process.env.PAGOU_WEBHOOK_TOKEN));
     if(configured)res.setHeader('X-Pix-Provider',newProvider);
     return res.status(configured?200:503).end();
