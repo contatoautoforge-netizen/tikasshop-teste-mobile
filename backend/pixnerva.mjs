@@ -86,18 +86,19 @@ export async function nervaWebhook(req,secret,handle,{audit=async()=>{},referenc
   const reply=status=>new Response(null,{status});
   if(req.method!=='POST')return reply(405);
   const stamp=req.headers.get('x-pixnerva-timestamp'),signature=req.headers.get('x-pixnerva-signature');
-  if(!secret||!/^\d{10}$/.test(stamp)||!/^([a-f0-9]{64})$/i.test(signature)||Math.abs(Date.now()/1000-Number(stamp))>300)return reply(403);
+  const rejectAuth=()=>{console.warn('pixnerva_webhook',JSON.stringify({receivedAt:new Date().toISOString(),authenticated:false,status:403}));return reply(403);};
+  if(!secret||!/^\d{10}$/.test(stamp)||!/^([a-f0-9]{64})$/i.test(signature)||Math.abs(Date.now()/1000-Number(stamp))>300)return rejectAuth();
   const chunks=[];let size=0;
   for await (const c of req.body??[]){size+=c.length;if(size>65536)return reply(413);chunks.push(c);}
   const raw=Buffer.concat(chunks);
   const mac=createHmac('sha256',secret).update(stamp+'.').update(raw).digest();
-  if(!timingSafeEqual(mac,Buffer.from(signature,'hex')))return reply(403);
+  if(!timingSafeEqual(mac,Buffer.from(signature,'hex')))return rejectAuth();
   let message;try{message=JSON.parse(raw)}catch{return reply(400)}
   const d=message?.data;
   if(!['sale.pending','sale.paid','sale.failed','sale.expired','sale.refunded','sale.status_changed'].includes(message?.event))return reply(200);
   if(!idOK(d?.id))return reply(400);
   const receivedAt=new Date().toISOString();
-  const entry={source:'webhook',receivedAt,event:message.event,saleId:d.id,authenticated:true};
+  const entry={source:message.previewProbe===true?'simulacao':'webhook',receivedAt,event:message.event,saleId:d.id,authenticated:true};
   let stage='referencia',status=503,outcome='repetir',state=null;
   try{
     const ref=d.externalId ?? await reference?.(d.id);
@@ -107,8 +108,9 @@ export async function nervaWebhook(req,secret,handle,{audit=async()=>{},referenc
     if(!/^MV-[a-f0-9]{32}$/.test(numero))return reply(400);
     entry.numero=numero;
     stage='recepcao';
-    await audit({...entry,stage});
     const amount=amountCents(d.amount);
+    if(Number.isSafeInteger(amount))entry.amountCents=amount;
+    await audit({...entry,stage});
     if(!Number.isSafeInteger(amount) || (d.paymentMethod!=null && d.paymentMethod!=='PIX')){
       status=400;outcome='dados_invalidos';
     }else{
@@ -121,6 +123,9 @@ export async function nervaWebhook(req,secret,handle,{audit=async()=>{},referenc
     return reply(status);
   }catch(error){
     console.warn('pixnerva_webhook',JSON.stringify({...entry,stage,status:503,outcome:'repetir',errorType:error?.name,providerHttp:error?.httpStatus}));
+    if(entry.numero && stage==='conciliacao'){
+      try{await audit({...entry,stage:'resultado',status:503,outcome:'repetir',state:null});}catch{}
+    }
     return reply(503);
   }
 }
