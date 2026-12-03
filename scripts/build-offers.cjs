@@ -78,7 +78,15 @@ function renderReviews($, offer) {
       }
       item.find('.review-copy').text(review.comment);
       const button = item.find('.review-photo');
-      if (review.photo) {
+      if (review.photos?.length) {
+        const gallery = $('<div class="review-photos">');
+        for (const photo of review.photos) {
+          const tile = button.clone().attr('aria-label', 'Ampliar: ' + photo.alt);
+          tile.find('img').attr(photo);
+          gallery.append(tile);
+        }
+        button.replaceWith(gallery);
+      } else if (review.photo) {
         const {file, alt, width, height} = review.photo;
         button.addClass('drift-review-photo').attr('aria-label', 'Ampliar: ' + alt);
         button.find('img').attr({src:'/assets/drift/' + file + '.jpg', alt, width, height});
@@ -169,7 +177,6 @@ function renderStore(offer, script) {
       $(selector).find('button img').each((i,el) => $(el).attr('src',offer.variants[i].thumb));
     }
     $('head').append('<link rel="stylesheet" href="/shoe-options.css">');
-    $('.info-rating').text('Avaliações (0)');
   }
   write(offer.route.slice(1), $);
 }

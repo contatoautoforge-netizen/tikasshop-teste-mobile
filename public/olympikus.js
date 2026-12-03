@@ -61,7 +61,32 @@ const catalog = {
   id:'olympikus-corre-veloz-v1', prefix:'olympikus-corre-veloz',
   route:'/olympikus-corre-4-veloz', title:'Tênis Olympikus Corre 4 e Veloz 4',
   searchLabel:'tênis Olympikus Corre 4 e Veloz 4', store:'Olympikus Loja', monogram:'OL',
-  price:99.90, was:449.89, reviews:[], sizes, variants,
+  price:99.90, was:449.89, averageRating:4.9, unitsSold:411, sizes, variants,
+  reviews:[
+    {
+      author:'Ana Oliveira',
+      comment:'Qualidade: material bom, bem leve.\nDesign: igual do anúncio, o detalhe do lado muito bonito.',
+      photos:[
+        {src:'/assets/olympikus/avaliacoes/ana-1.webp', alt:'Tênis no pé ao lado da caixa rosa Corre', width:750, height:1000},
+        {src:'/assets/olympikus/avaliacoes/ana-2.webp', alt:'Par de tênis de cadarços verdes sobre a caixa', width:751, height:1000}
+      ]
+    },
+    {
+      author:'Bruna Silva',
+      comment:'Qualidade: otimo.\nDesign: bonito.\nMaravilhoso, uso tamanho 37, porém como ficou um pouco apertado, dei ele pra minha namorada e vou comprar outro no tamanho 38 pra mim. Tenis excelente.',
+      photos:[
+        {src:'/assets/olympikus/avaliacoes/bruna-1.webp', alt:'Detalhe lateral do par de tênis com cadarços verdes', width:751, height:1000}
+      ]
+    },
+    {
+      author:'Rodrigo Paes',
+      comment:'Muito bonito, leve e confortável.\nEntrega super rápida tbm.',
+      photos:[
+        {src:'/assets/olympikus/avaliacoes/rodrigo-1.webp', alt:'Solado e vista lateral do tênis preto', width:562, height:1000},
+        {src:'/assets/olympikus/avaliacoes/rodrigo-2.webp', alt:'Par de tênis pretos visto de cima', width:750, height:1000}
+      ]
+    }
+  ],
   videoHeading:'Vídeos dos colaboradores',
   videos:['O tênis nos pés', 'Apresentação do tênis', 'Detalhes do tênis'].map((name, i) => ({
     name, video:'/assets/olympikus/colaboradores/video-' + (i + 1) + '.mp4',
