@@ -36,7 +36,7 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
 .billing-address.compact [data-value=recipient]:after { content:", "; }
 .billing-products,.billing-offers,.billing-summary,.billing-methods { margin-top:7px; background:white; padding:14px; }
 .billing-shop,.billing-total,.billing-footer-total,.billing-summary summary,.billing-fee,.billing-cashback,.billing-all summary { display:flex; align-items:center; justify-content:space-between; gap:8px; }
-.billing-shell h2,.billing-summary summary { font-weight:600; }
+.billing-shell h2,.billing-summary summary,#delivery-options { font-weight:600; }
 .billing-shop button,.line-color,.billing-total small,.billing-card small,.billing-line s { color:#757575; }
 .billing-shop button { font-size:12px; }
 .billing-line { margin:17px 0; display:grid; grid-template-columns:23% minmax(0,1fr); gap:12px; }
@@ -55,7 +55,8 @@ footer{padding-bottom:env(safe-area-inset-bottom)}
 .quantity span { padding:0 8px; border-inline:1px solid #ddd; }
 .billing-shell summary { cursor:pointer; list-style:none; }
 .billing-shell summary::-webkit-details-marker { display:none; }
-#delivery-options>summary { background:#f0fafa; border-radius:9px; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:10px; font-size:12px; }
+#delivery-options>summary { background:#f0fafa; border-radius:9px; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:10px; }
+#delivery-options button, #delivery-options summary b { font:inherit; }
 #delivery-options>summary s { color:#888; }
 #delivery-options>summary span:last-child { white-space:nowrap; }
 #delivery-options>div { padding:10px 0 0; }
