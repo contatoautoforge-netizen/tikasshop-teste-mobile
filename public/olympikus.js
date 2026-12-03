@@ -58,7 +58,12 @@ const catalog = {
   id:'olympikus-corre-veloz-v1', prefix:'olympikus-corre-veloz',
   route:'/olympikus-corre-4-veloz', title:'Tênis Olympikus Corre 4 e Veloz 4',
   searchLabel:'tênis Olympikus Corre 4 e Veloz 4', store:'Olympikus Loja', monogram:'OL',
-  price:99.90, was:449.89, reviews:[], videos:[], sizes, variants,
+  price:99.90, was:449.89, reviews:[], sizes, variants,
+  videoHeading:'Vídeos dos colaboradores',
+  videos:['O tênis nos pés', 'Apresentação do tênis', 'Detalhes do tênis'].map((name, i) => ({
+    name, video:'/assets/olympikus/colaboradores/video-' + (i + 1) + '.mp4',
+    thumb:'/assets/olympikus/colaboradores/capa-' + (i + 1) + '.jpg'
+  })),
   skus:variants.flatMap(variant => sizes.map(size => ({
     name:variant.name + ' · BR ' + size, images:variant.images
   }))),

@@ -127,7 +127,7 @@ function renderStore(offer, script) {
   }
   $('.info-options').contents().first().replaceWith(offer.variants.length + ' opções disponíveis');
   $('[data-selected-label]').parent().contents().first().replaceWith('Cor (' + offer.variants.length + ') ');
-  $('#videos p').first().text('Vídeos do produto');
+  $('#videos p').first().text(offer.videoHeading ?? 'Vídeos do produto');
   const videoCard = $('#videos [data-action="video"]').first().clone();
   const list = $('#videos [data-action="video"]').first().parent().empty();
   offer.videos.forEach((v,i) => {
