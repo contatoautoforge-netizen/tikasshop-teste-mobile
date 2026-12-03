@@ -122,10 +122,11 @@ function renderStore(offer, script) {
       if (button.attr('data-testid')) button.attr('data-testid','color-' + i);
       button.find('img').attr('src',sel === '.info-swatches' ? variant.thumb : variant.images[0]);
       button.find('span').text(variant.name);
+      if (variant.soldOut) button.attr({disabled:'', 'aria-label':variant.name + ' — Esgotado', title:'Esgotado'});
       list.append(button);
     });
   }
-  $('.info-options').contents().first().replaceWith(offer.variants.length + ' opções disponíveis');
+  $('.info-options').contents().first().replaceWith(offer.variants.filter(v => !v.soldOut).length + ' opções disponíveis');
   $('[data-selected-label]').parent().contents().first().replaceWith('Cor (' + offer.variants.length + ') ');
   $('#videos p').first().text(offer.videoHeading ?? 'Vídeos do produto');
   const videoCard = $('#videos [data-action="video"]').first().clone();
@@ -145,6 +146,10 @@ function renderStore(offer, script) {
   desc.find('p').remove();
   for (const [heading, text] of offer.description) {
     desc.append($('<h3 class="mt-2 text-sm font-bold">').text(heading), $('<p class="mt-2 text-sm">').text(text));
+    if (heading === offer.descriptionArt?.section) {
+      const {src, alt, width, height} = offer.descriptionArt;
+      desc.append($('<img class="product-detail-art">').attr({src, alt, width, height, loading:'lazy', decoding:'async'}));
+    }
   }
   if (offer.skus) {
     $('[data-selected-label]').parent().before('<label class="model-picker">Modelo <select data-model></select></label>');

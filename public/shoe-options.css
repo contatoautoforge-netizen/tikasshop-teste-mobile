@@ -4,3 +4,9 @@
 .shoe-sizes button { min-height: 40px; border: 1px solid #dedede; border-radius: 8px; font-size: 14px; }
 .shoe-sizes button[aria-pressed=true] { border-color: #fe2c55; color: #ce1744; font-weight: 700; }
 .shoe-sizes button:disabled { color: #777; background: #f6f6f6; text-decoration: line-through; }
+
+.product-detail-art { display: block; width: 100%; height: auto; margin: 12px 0 16px; border-radius: 10px; }
+.variant-grid button:disabled, .info-swatches button:disabled { position: relative; cursor: default; }
+.variant-grid button:disabled img, .info-swatches button:disabled img { opacity: .55; }
+.variant-grid button:disabled::after { content: 'Esgotado'; position: absolute; left: 3px; top: 3px; background: #393939; color: white; padding: 2px 5px; border-radius: 4px; font-size: 10px; line-height: 1.35; }
+.info-swatches button:disabled::after { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, transparent 46%, #666 49%, #666 51%, transparent 54%); }

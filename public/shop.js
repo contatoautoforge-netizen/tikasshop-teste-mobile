@@ -403,7 +403,7 @@ document.addEventListener('click', async event => {
 });
 overlay.addEventListener('change', event => {
   if (!event.target.matches('[data-model]')) return;
-  const index = catalog.variants.findIndex(variant => variant.model === event.target.value);
+  const index = catalog.variants.findIndex(variant => variant.model === event.target.value && !variant.soldOut);
   if (index >= 0) selectColor(index, false);
 });
 document.addEventListener('keydown', event => {
@@ -424,7 +424,7 @@ updateBadge();
 
 window.addEventListener('pageshow', () => {
   const color = history.state?.luggageColor;
-  if (Number.isInteger(color) && catalog.variants[color]) selectColor(color,false);
+  if (Number.isInteger(color) && catalog.variants[color] && !catalog.variants[color].soldOut) selectColor(color,false);
   else if (catalog.skus) selectColor(0, false);
   cart = readCart();
   updateBadge();

@@ -47,11 +47,14 @@ const shoeColors = [
   ["Veloz 4 Masculino","Cinza Claro","SE7-08I4-375",[1,2,3,4,5]],
   ["Veloz 4 Masculino","Preto e Chumbo","SE7-08XV-793",[1,2,3,4,5,6]]
 ];
+const soldOutReferences = new Set(['2I3-0603-542', '2I3-0603-960', '2I3-0603-811']);
 const sizes = Array.from({length:12}, (_, i) => 34 + i);
 const variants = shoeColors.map(([model, color, reference, angles], index) => {
   const path = '/assets/olympikus/' + reference + '/';
-  const skuBySize = Object.fromEntries(sizes.map(size => [size, index * 12 + size - 34]));
-  return {model, color, name:model + ' — ' + color, reference, sizes, skuBySize,
+  const soldOut = soldOutReferences.has(reference);
+  const availableSizes = soldOut ? [] : sizes;
+  const skuBySize = Object.fromEntries(availableSizes.map(size => [size, index * 12 + size - 34]));
+  return {model, color, name:model + ' — ' + color, reference, soldOut, sizes:availableSizes, skuBySize,
     thumb:path + 'thumb.webp', images:angles.map(angle => path + angle + '.webp')};
 });
 const catalog = {
@@ -64,13 +67,15 @@ const catalog = {
     name, video:'/assets/olympikus/colaboradores/video-' + (i + 1) + '.mp4',
     thumb:'/assets/olympikus/colaboradores/capa-' + (i + 1) + '.jpg'
   })),
-  skus:variants.flatMap(variant => sizes.map(size => ({
+  skus:variants.flatMap(variant => sizes.map(size => variant.soldOut ? null : ({
     name:variant.name + ' · BR ' + size, images:variant.images
   }))),
+  descriptionArt:{section:'Olympikus Corre 4', src:'/assets/olympikus/corre-4-detalhes.webp', width:1024, height:1536,
+    alt:'Corre 4 amarelo com detalhes da entressola Eleva Pro 2.0 e da malha ventilada do cabedal.'},
   description:[
     ['Olympikus Corre 4','Tênis de corrida de cano baixo para treinos e provas. No Corre 4, a entressola Eleva Pro 2.0 amortece a passada, e o cabedal ventilado ajuda a manter o conforto durante os treinos de rua.'],
     ['Olympikus Veloz 4','O Veloz 4 combina um cabedal flexível com amortecimento leve para os treinos de corrida. Na versão feminina, a trama em knit acompanha o formato do pé e favorece a ventilação.'],
-    ['Modelos, cores e numeração','Escolha o modelo, a cor e o número brasileiro. Todos os modelos e cores têm numeração do 34 ao 45.']
+    ['Modelos, cores e numeração','Escolha o modelo, a cor e o número brasileiro. Todos os modelos e cores disponíveis têm numeração do 34 ao 45.']
   ]
 };
 if (typeof module !== 'undefined') module.exports = catalog;
