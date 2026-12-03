@@ -87,6 +87,7 @@ const catalog = {
       ]
     }
   ],
+  galleryCover:{src:'/assets/olympikus/capa-black-friday.webp', alt:'Virada de coleção — Black Friday. Tênis Olympikus Corre 4 amarelo neon.'},
   videoHeading:'Vídeos dos colaboradores',
   videos:['O tênis nos pés', 'Apresentação do tênis', 'Detalhes do tênis'].map((name, i) => ({
     name, video:'/assets/olympikus/colaboradores/video-' + (i + 1) + '.mp4',

@@ -121,6 +121,10 @@ function renderStore(offer, script) {
   renderReviews($, offer);
   const first = offer.variants[0];
   $('#gallery img, .selection-heading img, #template-zoom img').attr({src:first.images[0], alt:offer.title + ' — ' + first.name});
+  if (offer.galleryCover) {
+    $('#gallery img').attr(offer.galleryCover);
+    $('#gallery').next().text('1/' + (first.images.length + 1));
+  }
   for (const sel of ['.info-swatches', '#recomendacoes .variant-grid', '[data-colors]']) {
     const list = $(sel);
     const prototype = list.find('button').first().clone();

@@ -141,16 +141,17 @@ function updateColors() {
   }
 }
 
-function selectColor(index, scrollToGallery) {
+function selectColor(index, scrollToGallery, cover = null) {
   if (index !== selectedColor) selectedSize = null;
   selectedColor = index;
   const variant = catalog.variants[index];
-  gallery.replaceChildren(...variant.images.map((src, position) => {
+  const images = cover ? [cover.src, ...variant.images] : variant.images;
+  gallery.replaceChildren(...images.map((src, position) => {
     const button = slide.cloneNode(true);
     button.setAttribute('aria-label', 'Ampliar imagem ' + (position + 1));
     const img = one('img', button);
     img.src = src;
-    img.alt = catalog.title + ' — ' + variant.name;
+    img.alt = cover && position === 0 ? cover.alt : catalog.title + ' — ' + variant.name;
     img.loading = position ? 'lazy' : 'eager';
     img.fetchPriority = position ? 'auto' : 'high';
     return button;
@@ -425,7 +426,7 @@ updateBadge();
 window.addEventListener('pageshow', () => {
   const color = history.state?.luggageColor;
   if (Number.isInteger(color) && catalog.variants[color] && !catalog.variants[color].soldOut) selectColor(color,false);
-  else if (catalog.skus) selectColor(0, false);
+  else if (catalog.skus) selectColor(0, false, catalog.galleryCover);
   cart = readCart();
   updateBadge();
 });
