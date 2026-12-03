@@ -20,14 +20,15 @@ function versionedStore(files) {
     }
   };
 }
-test('Pixnerva padrão atende pedidos independentes de ambos os catálogos com a vaga já utilizada',async()=>{
+test('Pixnerva padrão atende pedidos independentes de todos os catálogos com a vaga já utilizada',async()=>{
   const files=new Map(),events=[];
   const handle=salesHandler({newProvider:'pixnerva',secret:'local',...versionedStore(files),
     read:async p=>files.get(p),insert:async(p,v)=>{if(files.has(p))throw Error('exists');files.set(p,v);},
     selectPilot:()=>assert.fail('O padrão não depende da vaga'),issue:()=>assert.fail('Kirvus indevida'),
     pixnerva:{issue:async intent=>({saleId:randomUUID(),code:'teste-local',totalCents:intent.totalCents})},
     publishOrder:async e=>events.push(e)});
-  for(const purchase of [body,{...body,catalog:'drift-v1',items:{0:2},shipping:2,shippingCoupon:undefined,expectedTotal:21580}]){
+  for(const purchase of [body,{...body,catalog:'drift-v1',items:{0:2},shipping:2,shippingCoupon:undefined,expectedTotal:21580},
+    {...body,catalog:'olympikus-corre-veloz-v1',items:{11:1},shipping:2,shippingCoupon:undefined,expectedTotal:9990,attribution:{utm_campaign:'teste-local'}}]){
     const key=randomUUID();
     const [http,receipt]=await handle({key,body:purchase});
     assert.equal(http,201);assert.equal(receipt.provider,'pixnerva');
@@ -35,7 +36,12 @@ test('Pixnerva padrão atende pedidos independentes de ambos os catálogos com a
     assert.equal(order.environment,'production');assert.equal(order.pilot,undefined);
     assert.equal((await handle({key,body:purchase}))[1].numero,receipt.numero);
   }
-  assert.deepEqual(events.map(e=>e.status),['waiting_payment','waiting_payment']);
+  assert.deepEqual(events.map(e=>e.status),['waiting_payment','waiting_payment','waiting_payment']);
+  const shoes=events.at(-1);
+  assert.equal(shoes.commission.totalPriceInCents,9990);
+  assert.equal(shoes.products[0].priceInCents,9990);
+  assert.match(shoes.products[0].name,/Corre 4 — Branco · BR 45/);
+  assert.equal(shoes.trackingParameters.utm_campaign,'teste-local');
 });
 test('triciclo: preço, variante e atribuição atravessam checkout e Pix sem misturar os pedidos',async()=>{
   const files=new Map(), events=[], requests=[];
