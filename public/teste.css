@@ -2,16 +2,16 @@
   position: relative;
   isolation: isolate;
   display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: baseline;
-  align-content: space-between;
-  gap: 4px 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas: "price campaign" "original dates";
+  align-items: center;
+  align-content: center;
+  gap: 3px 8px;
   width: 100%;
-  min-height: 50px;
-  padding: 5px 14px 6px;
+  min-height: 56px;
+  padding: 6px 10px;
   overflow: hidden;
-  background: linear-gradient(100deg, transparent 35%, #ff29b64d),
-              linear-gradient(178deg, #ef204c 20%, #f02156 42%, #fc269b 100%);
+  background: linear-gradient(100deg, #f31756, #f11c76 50%, #ee1b94);
   color: white;
   text-align: left;
   line-height: 1;
@@ -19,37 +19,40 @@
 .bf-art {
   position: absolute;
   z-index: -1;
-  left: 58%;
-  top: -4px;
-  transform: translateX(-50%) rotate(-7deg) skewX(-12deg);
-  color: rgb(255 255 255 / 13%);
-  font: italic 1000 19px/.78 system-ui, sans-serif;
-  letter-spacing: -1.1px;
+  left: 51%;
+  top: 50%;
+  transform: translate(-50%, -50%) skewX(-11deg);
+  color: rgb(255 255 255 / 17%);
+  font: italic 900 26px/.80 "Arial Black", system-ui, sans-serif;
+  letter-spacing: -1.6px;
   text-align: center;
   pointer-events: none;
 }
 .bf-price {
+  grid-area: price;
   display: inline-flex;
   align-items: baseline;
   gap: 3px;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 700;
   white-space: nowrap;
 }
-.bf-price strong { font-size: 19px; font-weight: 750; }
-.bf-price svg { align-self: center; }
+.bf-price strong { font-size: 20px; font-weight: 800; }
+.bf-price svg { align-self: baseline; }
+.bf-coupon-note { font-size: 9px; font-weight: 650; }
 .bf-discount {
   align-self: center;
   border-radius: 4px;
   padding: 3px 4px;
   background: white;
-  color: #e11c50;
+  color: #e31b54;
   font-size: 12px;
   font-weight: 750;
 }
-.bf-name, .bf-dates { text-align: right; }
-.bf-name { font-size: 11px; font-weight: 650; }
-.bf-dates, .bf-original { font-size: 10px; line-height: 1.2; }
+.bf-original { grid-area: original; font-size: 10px; font-weight: 600; line-height: 1.2; }
+.bf-name, .bf-dates { text-align: right; white-space: nowrap; }
+.bf-name { grid-area: campaign; font-size: 12px; font-weight: 700; }
+.bf-dates { grid-area: dates; font-size: 10px; font-weight: 650; line-height: 1.2; }
 .bf-offer:focus-visible { outline: 2px solid white; outline-offset: -3px; }
 
 .purchase-bar {
@@ -171,7 +174,6 @@
 .selection-actions button:last-child { background:#fe2c55; color:white; }
 .selection-actions button:disabled { opacity:.55; }
 .selection-actions small { display:block; font-size:10px; font-weight:normal; }
-.bf-coupon-note { font-size:9px; font-weight:600; align-self:center; }
 
 .review-heading, .review-meta, .review-chip, .review-byline { display:flex; align-items:center; }
 .review-heading { gap:6px; font-size:16px; font-weight:700; }
