@@ -158,10 +158,6 @@ function renderStore(offer, script) {
     }
     $('[data-colors]').after($('<p class="my-2 text-sm font-bold">Numeração (BR)</p>'), sizes);
     $('#template-selection [role="dialog"]').attr('aria-label','Selecionar modelo, cor e numeração');
-    $('.info-shipping-promo, .selection-promo, .bf-dates').remove();
-    $('.bf-art').text('CORRIDA');
-    $('.bf-name').text('Oferta no Pix');
-    $('.bf-offer').attr('aria-label','De ' + original + ' por ' + price + ' no Pix');
     $('.info-swatches button').slice(7).remove();
     $('[data-colors] button').each((i,el) => $(el).find('span').text(offer.variants[i].color));
     for (const selector of ['#recomendacoes .variant-grid','[data-colors]']) {
@@ -180,7 +176,6 @@ function renderCheckout(offer, script) {
   $('a[href="/index.html"]').attr('href',offer.route);
   $('#line [data-value="image"]').removeAttr('src');
   if (offer.skus) {
-    $('#line h3 > span').remove();
     if (process.env.VERCEL_ENV !== 'production') {
       $('body').attr('data-order-preview','true');
       $('[data-action="place"] strong').text('Checkout de prévia');
