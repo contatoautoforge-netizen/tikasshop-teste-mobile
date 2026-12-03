@@ -1,0 +1,6 @@
+.model-picker { display: grid; gap: 5px; margin: 10px 0; font-size: 14px; font-weight: 650; }
+.model-picker select { width: 100%; padding: 8px 10px; background: white; border: 1px solid #dedede; border-radius: 8px; font: inherit; }
+.shoe-sizes { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 6px; }
+.shoe-sizes button { min-height: 40px; border: 1px solid #dedede; border-radius: 8px; font-size: 14px; }
+.shoe-sizes button[aria-pressed=true] { border-color: #fe2c55; color: #ce1744; font-weight: 700; }
+.shoe-sizes button:disabled { color: #777; background: #f6f6f6; text-decoration: line-through; }

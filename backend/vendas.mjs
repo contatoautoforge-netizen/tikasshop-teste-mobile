@@ -1,6 +1,7 @@
 import {createHash,createHmac,randomUUID,timingSafeEqual} from 'node:crypto';
 import canada from '../public/catalog.js';
 import drift from '../public/drift.js';
+import shoes from '../public/olympikus.js';
 import rates from '../public/shipping.js';
 import prices from '../public/precos.js';
 import address from '../public/endereco.js';
@@ -20,7 +21,7 @@ const statuses = {PENDING:'pending',COMPLETED:'paid',CANCELED:'canceled',FAILED:
 function invalid(message) { throw new RangeError(message); }
 
 export function quote(body) {
-  const catalog = body.catalog === canada.id ? canada : body.catalog === drift.id ? drift : null;
+  const catalog = body.catalog === canada.id ? canada : body.catalog === drift.id ? drift : body.catalog === shoes.id ? shoes : null;
   if (!catalog || body.payment!=='pix' || body.installments!==1 ||
       !Number.isInteger(body.shipping) || !rates[body.shipping]) invalid('Revise a forma de envio e o pagamento.');
   if ((catalog.coupons===false && (body.coupon!==undefined || body.shippingCoupon!==undefined)) ||
@@ -28,12 +29,13 @@ export function quote(body) {
       (body.shippingCoupon!==undefined && body.shippingCoupon!==prices.shippingCoupon)) invalid('Cupom inválido.');
   if (!body.items || typeof body.items!=='object' || Array.isArray(body.items)) invalid('Carrinho inválido.');
   const entries=Object.entries(body.items);
-  if (!entries.length || entries.length>catalog.variants.length) invalid('Selecione uma cor e quantidade.');
+  const saleVariants = catalog.skus ?? catalog.variants;
+  if (!entries.length || entries.length>saleVariants.length) invalid('Selecione uma cor e quantidade.');
   const unit=Math.round(catalog.price*100);
   const items=entries.map(([id,quantity])=>{
-    if (!/^(0|[1-9]\d*)$/.test(id) || !catalog.variants[id] || !Number.isSafeInteger(quantity) || quantity<1 || quantity>99999)
+    if (!/^(0|[1-9]\d*)$/.test(id) || !saleVariants[id] || !Number.isSafeInteger(quantity) || quantity<1 || quantity>99999)
       invalid('Cor ou quantidade inválida.');
-    const item={id,color:catalog.variants[id].name,quantity,unitCents:unit};
+    const item={id,color:saleVariants[id].name,quantity,unitCents:unit};
     // Preserve the existing order fingerprint for legacy luggage purchases.
     if(catalog!==canada)item.productId=catalog.prefix+'-'+id;
     return item;
@@ -98,7 +100,7 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
       const hex=createHmac('sha256',secret).update('corrigir/'+order.numero).digest('hex');
       retry={key:[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20,32)].join('-'),
         items:Object.fromEntries(order.quote.items.map(item=>[item.id,item.quantity])),
-        catalog:order.quote.items[0]?.productId?.startsWith(drift.prefix+'-') ? drift.id : canada.id,
+        catalog:[drift, shoes].find(entry => order.quote.items[0]?.productId?.startsWith(entry.prefix+'-'))?.id ?? canada.id,
         shipping:rates.findIndex(rate=>rate.name===order.quote.method),
         coupon:order.quote.discount>0,shippingCoupon:order.quote.freightDiscount>0};
     }

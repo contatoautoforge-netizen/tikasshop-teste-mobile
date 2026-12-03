@@ -2,6 +2,8 @@
 node_modules/
 /public/triciculo-infantil.html
 /public/triciculo-infantil/
+/public/olympikus-corre-4-veloz.html
+/public/olympikus-corre-4-veloz/
 .env*
 
 .vercel

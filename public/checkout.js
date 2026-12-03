@@ -33,7 +33,7 @@ function positive(n) { return Number.isSafeInteger(n) && n > 0 && n <= 99999; }
 function initialDraft() {
   const id = Number(params.get('item'));
   const qty = Number(params.get('qty') || 1);
-  const selected = params.has('item') && params.get('catalog') === catalog.id && Number.isInteger(id) && id >= 0 && id < catalog.variants.length && positive(qty) ? {[id]:qty} : {};
+  const selected = params.has('item') && params.get('catalog') === catalog.id && Number.isInteger(id) && id >= 0 && products[id] && positive(qty) ? {[id]:qty} : {};
   let saved = {};
   try { saved = JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch {}
   const entries = direct || saved.receipt ? saved.items || selected : readCart();
@@ -101,7 +101,7 @@ function render() {
     img.src = item.image;
     img.alt = item.name;
     textAt('name',catalog.title,row);
-    textAt('color',catalog.variants[id].name,row);
+    textAt('color',saleVariants[id].name,row);
     const linePrice = Math.round(item.price*100) - (count === 1 ? coupon : 0);
     textAt('price',brl(linePrice),row);
     if (item.was) {
@@ -141,7 +141,7 @@ function render() {
   const a = deliveryAddress;
   textAt('recipient', a ? a.nome+', (+55)'+a.telefone.slice(0,2)+'*'.repeat(a.telefone.length-4)+a.telefone.slice(-2) : 'Endereço de envio');
   textAt('address', a ? [a.endereco,a.numero,a.complemento,a.bairro,a.cidade,states[a.estado],a.cep].filter(Boolean).join(', ') : 'Adicionar endereço');
-  checkoutCoupon.disabled = !count || submitting || draft.attempted || Boolean(draft.receipt);
+  checkoutCoupon.disabled = document.body.hasAttribute('data-order-preview') || !count || submitting || draft.attempted || Boolean(draft.receipt);
   renderCouponControls();
   if (coupon || draft.shippingCoupon) checkoutCoupon.querySelector('[data-coupon-label]').textContent='Desconto da loja';
   const productChip=$('[data-product-off]',couponValues), freightChip=$('[data-freight-off]',couponValues);
@@ -149,7 +149,7 @@ function render() {
   freightChip.hidden=!freightDiscount;freightChip.textContent='− '+brl(freightDiscount);
 
   if (couponPicker.open) setPickerTotal('Total do pedido: ' + brl(total));
-  $('[data-action="place"]').disabled = !count || submitting || Boolean(draft.receipt);
+  $('[data-action="place"]').disabled = document.body.hasAttribute('data-order-preview') || !count || submitting || Boolean(draft.receipt);
 }
 
 function activeDialog(){return $('dialog',modal);}
@@ -346,6 +346,7 @@ function showDone(order){
   showOrderPix(order);
 }
 async function orderRequest(body){
+  if(document.body.hasAttribute('data-order-preview')) throw new Error('Checkout de prévia');
   const response=await fetch('/api/pedidos',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','Idempotency-Key':draft.requestKey},body:JSON.stringify(body),signal:AbortSignal.timeout(15000)});
   const result=await response.json();
   return {response,result};

@@ -5,7 +5,12 @@ const gallery = one('#gallery');
 const slide = gallery.firstElementChild.cloneNode(true);
 const money = new Intl.NumberFormat('pt-BR', {style: 'currency', currency: 'BRL'});
 const sectionIds = ['ofertas', 'videos', 'opinioes', 'descricao', 'recomendacoes'];
-let selectedColor = null;
+let selectedColor = catalog.skus ? 0 : null;
+let selectedSize = null;
+function selectedItem() {
+  if (!catalog.skus) return selectedColor;
+  return catalog.variants[selectedColor]?.skuBySize[selectedSize] ?? null;
+}
 let quantity = 1;
 let lastFocus;
 let toastTimer;
@@ -120,11 +125,24 @@ function updateColors() {
     preview.src = variant.images[0];
     preview.alt = catalog.title + ' — ' + variant.name;
     one('[data-selected-label]', overlay).textContent = selectedColor === null ? 'Selecione uma cor' : variant.name;
-    for (const button of all('.selection-actions button', overlay)) button.disabled = selectedColor === null;
+    if (catalog.skus) {
+      one('[data-model]', overlay).value = variant.model;
+      one('[data-selected-label]', overlay).textContent = variant.color;
+      for (const button of all('[data-colors] button', overlay)) {
+        button.hidden = catalog.variants[Number(button.dataset.index)].model !== variant.model;
+      }
+      for (const button of all('[data-action="size"]', overlay)) {
+        const size = Number(button.dataset.index);
+        button.disabled = !variant.sizes.includes(size);
+        button.setAttribute('aria-pressed', String(size === selectedSize));
+      }
+    }
+    for (const button of all('.selection-actions button', overlay)) button.disabled = selectedItem() === null;
   }
 }
 
 function selectColor(index, scrollToGallery) {
+  if (index !== selectedColor) selectedSize = null;
   selectedColor = index;
   const variant = catalog.variants[index];
   gallery.replaceChildren(...variant.images.map((src, position) => {
@@ -137,6 +155,9 @@ function selectColor(index, scrollToGallery) {
     img.fetchPriority = position ? 'auto' : 'high';
     return button;
   }));
+  if (catalog.skus) {
+    one('.info-title h1').textContent = 'Tênis Olympikus ' + variant.model + ' — ' + variant.color;
+  }
   gallery.scrollLeft = 0;
   updateCounter();
   updateColors();
@@ -169,24 +190,25 @@ function enterCheckout(direct) {
   for (const [key,value] of checkoutAttribution(decorated.searchParams)) destination.searchParams.set(key,value);
   if (direct) {
     destination.searchParams.set('catalog', catalog.id);
-    destination.searchParams.set('item', selectedColor);
+    destination.searchParams.set('item', selectedItem());
     destination.searchParams.set('qty', quantity);
   }
-  const entries = direct ? [[selectedColor, quantity]] : Object.entries(cart);
+  const entries = direct ? [[selectedItem(), quantity]] : Object.entries(cart);
   const subtotal = entries.reduce((sum, [, count]) => sum + count * Math.round(catalog.price * 100), 0);
   trackProducts('InitiateCheckout', entries.map(([id,count]) => trackingItem(id,count)), subtotal - couponDiscount(subtotal,couponIsActive()));
   location.assign(destination);
 }
 
 function finishSelection(buy) {
-  if (selectedColor === null) return;
+  const item = selectedItem();
+  if (item === null) return;
   closeDialog();
   if (buy) {
     enterCheckout(true);
     return;
   }
-  changeCart(selectedColor, quantity);
-  trackProducts('AddToCart', [trackingItem(selectedColor,quantity)], quantity * Math.round(catalog.price * 100));
+  changeCart(item, quantity);
+  trackProducts('AddToCart', [trackingItem(item,quantity)], quantity * Math.round(catalog.price * 100));
   notify('Produto adicionado! Clique no carrinho para finalizar sua compra', true);
 }
 
@@ -343,6 +365,12 @@ document.addEventListener('click', async event => {
       selectColor(index,!overlay.contains(button));
       history.replaceState({...history.state, luggageColor:index}, '');
       break;
+    case 'size':
+      if (catalog.variants[selectedColor]?.sizes?.includes(index)) {
+        selectedSize = index;
+        updateColors();
+      }
+      break;
     case 'increase': setQuantity(quantity + 1); break;
     case 'decrease': setQuantity(quantity - 1); break;
     case 'confirm': case 'confirm-buy': finishSelection(button.dataset.action === 'confirm-buy'); break;
@@ -373,6 +401,11 @@ document.addEventListener('click', async event => {
     case 'top': window.scrollTo({top:0,behavior:'smooth'}); break;
   }
 });
+overlay.addEventListener('change', event => {
+  if (!event.target.matches('[data-model]')) return;
+  const index = catalog.variants.findIndex(variant => variant.model === event.target.value);
+  if (index >= 0) selectColor(index, false);
+});
 document.addEventListener('keydown', event => {
   if (couponPicker.open || !overlay.firstChild) return;
   if (event.key === 'Escape') closeDialog();
@@ -392,6 +425,7 @@ updateBadge();
 window.addEventListener('pageshow', () => {
   const color = history.state?.luggageColor;
   if (Number.isInteger(color) && catalog.variants[color]) selectColor(color,false);
+  else if (catalog.skus) selectColor(0, false);
   cart = readCart();
   updateBadge();
 });
