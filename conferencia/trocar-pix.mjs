@@ -2,7 +2,7 @@
 import {setTimeout as delay} from 'node:timers/promises';
 
 const provider = process.argv[2];
-if (!['pagou','kirvus'].includes(provider)) throw Error('Uso: node conferencia/trocar-pix.mjs pagou|kirvus');
+if (!['pagou','kirvus','pixnerva'].includes(provider)) throw Error('Uso: node conferencia/trocar-pix.mjs pagou|kirvus|pixnerva');
 const project = 'prj_yEs5jzgf0BiZgTLH0audkIg3AHV5';
 const name = 'kaio-conferencia-pix';
 const alias = name+'.vercel.app';
@@ -11,7 +11,7 @@ const checkout = 'https://ofertashop-kitmalas.vercel.app/api/pedidos';
 async function liveProvider() {
   const res = await fetch(checkout,{method:'HEAD',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
   const active = res.headers.get('x-pix-provider');
-  if (!res.ok || !['pagou','kirvus'].includes(active)) throw Error('O checkout não confirmou o gateway ativo.');
+  if (!res.ok || !['pagou','kirvus','pixnerva'].includes(active)) throw Error('O checkout não confirmou o gateway ativo.');
   return active;
 }
 async function api(path, method='GET', body) {
