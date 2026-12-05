@@ -308,9 +308,7 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     try {
       if(order.provider==='codefy'){
         const route=[drift,shoes].find(product=>product.id===body.catalog)?.route || '/';
-        const description=body.catalog===shoes.id
-          ? 'Tenis esportivo — '+totals.items.map(item=>item.color).join('; ')
-          : totals.product;
+        const description=body.catalog===shoes.id ? 'Tenis esportivo' : totals.product;
         charge=await codefy.issue({...intent,description},buyer,'https://ofertashop-kitmalas.vercel.app'+route,order.attribution);
       }else charge=order.provider==='pixnerva' ? await pixnerva.issue(intent,buyer) : order.provider==='pagou' ? await pagou.issue(intent,buyer)
       : await issue(intent,buyer,callbackBase+'?pedido='+callbackSlot+'&assinatura='+sign(callbackSlot));}

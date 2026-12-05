@@ -9,8 +9,8 @@ const buyer={nome:'Cliente de Teste',email:'teste@example.invalid',telefone:'119
 for(const [catalog,expectedTotal,route,items,shoeDescription] of [
   ['canada-v1',10700,'/',{0:1}],
   ['drift-v1',10790,'/triciculo-infantil',{0:1}],
-  ['olympikus-corre-veloz-v1',9990,'/olympikus-corre-4-veloz',{4:1},'Tenis esportivo — Corre 4 — Branco · BR 38'],
-  ['olympikus-corre-veloz-v1',29970,'/olympikus-corre-4-veloz',{4:2,373:1},'Tenis esportivo — Corre 4 — Branco · BR 38; Veloz 4 — Bege · BR 35']
+  ['olympikus-corre-veloz-v1',9990,'/olympikus-corre-4-veloz',{4:1},'Tenis esportivo'],
+  ['olympikus-corre-veloz-v1',29970,'/olympikus-corre-4-veloz',{4:2,373:1},'Tenis esportivo']
 ]){
   test('Codefy: emissão, recuperação e webhook — '+catalog+' '+expectedTotal,async()=>{
     const records=new Map(),events=[],requests=[];
