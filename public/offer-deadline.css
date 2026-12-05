@@ -4,7 +4,6 @@
   gap: 4px;
   white-space: nowrap;
 }
-.bf-name.bf-badge-label { justify-self: end; }
 .bf-shop-badge {
   display: block;
   flex: none;
