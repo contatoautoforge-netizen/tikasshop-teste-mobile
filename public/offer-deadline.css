@@ -1,3 +1,21 @@
+.bf-badge-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.bf-name.bf-badge-label { justify-self: end; }
+.bf-shop-badge {
+  display: block;
+  flex: none;
+  width: 72px;
+  height: 18px;
+  object-fit: cover;
+  border-radius: 3px;
+}
+@media (max-width: 360px) {
+  .bf-shop-badge { width: 60px; height: 16px; }
+}
 .offer-deadline {
   overflow: hidden;
   background: #000;
