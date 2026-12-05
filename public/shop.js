@@ -68,12 +68,18 @@ function updateBadge() {
   const count = Object.values(cart).reduce((sum, amount) => sum + amount, 0);
   if (count) link.append(element('span', 'absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-brand px-1 text-[10px] font-bold text-brand-foreground', count));
 }
-function changeCart(id, delta) {
+function changeCart(id, delta, landingSku) {
   if (!products[id]) return;
+  const landingSkus = cartLandingSkus();
+  if (landingSku !== undefined) {
+    // A single commercial line may combine two visits. Use the verified
+    // variant default if the contributing visits disagree.
+    landingSkus[id] = !cart[id] || landingSkus[id] === landingSku ? landingSku : null;
+  }
   const count = (cart[id] || 0) + delta;
   if (count > 0) cart[id] = count;
   else delete cart[id];
-  try { localStorage.setItem(storageKey, JSON.stringify(cart)); } catch {}
+  writeCart(cart, landingSkus);
   updateBadge();
 }
 
@@ -193,6 +199,11 @@ function enterCheckout(direct) {
     destination.searchParams.set('qty', quantity);
   }
   const entries = direct ? [[selectedItem(), quantity]] : Object.entries(cart);
+  const landingSkus = direct ? {[selectedItem()]:tiktokLandingSku} : cartLandingSkus();
+  try {
+    const key = catalog.prefix + '-venda-pix:' + destination.searchParams.get('draft');
+    sessionStorage.setItem(key, JSON.stringify({landingSkus}));
+  } catch {}
   const subtotal = entries.reduce((sum, [, count]) => sum + count * Math.round(catalog.price * 100), 0);
   trackProducts('InitiateCheckout', entries.map(([id,count]) => trackingItem(id,count)), subtotal - couponDiscount(subtotal,couponIsActive()));
   location.assign(destination);
@@ -206,8 +217,11 @@ function finishSelection(buy) {
     enterCheckout(true);
     return;
   }
-  changeCart(item, quantity);
-  trackProducts('AddToCart', [trackingItem(item,quantity)], quantity * Math.round(catalog.price * 100));
+  changeCart(item, quantity, tiktokLandingSku);
+  const content = trackingItem(item,quantity);
+  const sku = tiktokCatalog.resolve(catalog.id, item, tiktokLandingSku);
+  if (sku) content.content_id = sku;
+  trackProducts('AddToCart', [content], quantity * Math.round(catalog.price * 100));
   notify('Produto adicionado! Clique no carrinho para finalizar sua compra', true);
 }
 

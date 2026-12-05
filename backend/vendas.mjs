@@ -9,6 +9,7 @@ import address from '../public/endereco.js';
 import {PixGatewayError,pixEventState} from './kirvuspay.mjs';
 import {PagouError} from './pagou.mjs';
 import {trackingParameters,utmPayload} from './utmify.mjs';
+import tiktokCatalog from '../public/tiktok-catalog.js';
 
 const hash = input => createHash('sha256').update(input).digest('hex');
 const orderNumber = key => 'MV-' + hash(key).slice(0,32);
@@ -251,6 +252,8 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     const order={numero,provider,...(provider==='pixnerva'?{environment:'production'}:{}),...(pilot?{pilot:'drift-1'}:{}),
       externalRef:numero,createdAt:new Date().toISOString(),quote:totals,shippingAddress,note:body.note,fingerprint,
       attribution:trackingParameters(body.attribution)};
+    order.tiktokCatalog = {id:tiktokCatalog.catalogId, offer:body.catalog,
+      lines:tiktokCatalog.orderContents(body.catalog, totals.items, body.landingSkus)};
     if(prior || !await saveOnce(base+'pedido',order)){
       const saved=prior || await read(base+'pedido');
       if(saved.fingerprint!==fingerprint)return [409,{error:'Este pedido já foi enviado com outra seleção. Reabra o pedido original.'}];

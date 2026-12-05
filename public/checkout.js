@@ -40,6 +40,9 @@ function initialDraft() {
   return {
     items:Object.fromEntries(Object.entries(entries).filter(([key,n]) => /^\d+$/.test(key) && products[key] && positive(n))),
     attribution:saved.attribution || visitAttribution,
+    landingSkus:saved.landingSkus || (direct
+      ? {[id]:tiktokCatalog.visitCandidate(params.getAll('sku'),document.referrer)}
+      : cartLandingSkus()),
     coupon:saved.receipt || saved.attempted || params.has('revisao') ? saved.coupon === true : couponIsActive(),
     shippingCoupon:saved.receipt || saved.attempted || params.has('revisao') ? saved.shippingCoupon === true : shippingCouponIsActive(),
     shipping:[0,1,2].includes(saved.shipping) ? saved.shipping : 2,
@@ -60,7 +63,7 @@ function updateLine(id, count) {
   if (positive(count)) draft.items[id] = count;
   else if (count <= 0) delete draft.items[id];
   if (!direct) {
-    try { localStorage.setItem(storageKey,JSON.stringify(draft.items)); } catch {}
+    writeCart(draft.items,cartLandingSkus());
   }
   save();
   render();
@@ -360,7 +363,7 @@ function complete(order){
       if(cart[id]===qty) delete cart[id];
       else if(cart[id]>qty) cart[id]-=qty;
     }
-    try{localStorage.setItem(storageKey,JSON.stringify(cart));}catch{}
+    writeCart(cart,cartLandingSkus());
   }
   deliveryAddress=null;note='';
   render();showDone(order);window.scrollTo(0,0);$('#pix-title').focus({preventScroll:true});
@@ -390,6 +393,7 @@ async function place(){
   try{
     const payload={catalog:catalog.id,items:draft.submittedItems,shipping:draft.shipping,payment:'pix',installments:1,expectedTotal:totals().total,address:deliveryAddress,note};
     payload.attribution=draft.attribution;
+    payload.landingSkus=draft.landingSkus;
     if (draft.coupon) payload.coupon = productCoupon;
     if (draft.shippingCoupon) payload.shippingCoupon = shippingCoupon;
     const {response,result}=await orderRequest(payload);
@@ -448,7 +452,11 @@ document.addEventListener('click',event=>{
   }
 });
 window.addEventListener('storage',event=>{
-  if(!direct && event.key===storageKey){draft.items=readCart();render();}
+  if(!direct && event.key===storageKey){
+    draft.items=readCart();
+    if(!draft.attempted && !draft.receipt) draft.landingSkus=cartLandingSkus();
+    render();
+  }
 });
 window.addEventListener('pageshow', () => {
   if (!draft.receipt && !draft.attempted && !params.has('revisao')) {
@@ -483,7 +491,7 @@ $('#pix-retry').onclick=()=>{
   url.searchParams.set('revisao','1');
   sessionStorage.setItem(catalog.prefix+'-venda-pix:'+id,JSON.stringify({
     items:retry.items,shipping:retry.shipping,coupon:retry.coupon,shippingCoupon:retry.shippingCoupon,
-    requestKey:retry.key,attribution:draft.attribution
+    requestKey:retry.key,attribution:draft.attribution,landingSkus:draft.landingSkus
   }));
   location.assign(url);
 };

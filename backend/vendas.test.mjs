@@ -56,7 +56,7 @@ test('triciclo: preço, variante e atribuição atravessam checkout e Pix sem mi
       })
   });
   const purchase={...body,catalog:'drift-v1',items:{3:2},shipping:2,shippingCoupon:undefined,
-    expectedTotal:21580,attribution:{utm_source:'local'}};
+    expectedTotal:21580,attribution:{utm_source:'local'},landingSkus:{3:'GPHWW30'}};
   const key=randomUUID();
   assert.equal((await handle({key,body:{...purchase,expectedTotal:21400}}))[0],422);
   assert.throws(()=>quote({...purchase,items:{5:1}}));
@@ -67,8 +67,11 @@ test('triciclo: preço, variante e atribuição atravessam checkout e Pix sem mi
   const [status,receipt]=await handle({key,body:purchase});
   assert.equal(status,201);
   assert.equal(receipt.total,21580);
+  const snapshot = files.get('vendas/'+receipt.numero+'/pedido').tiktokCatalog;
+  assert.deepEqual(snapshot.lines,[{lineId:'3',landingSku:'GPHWW30',status:'unmapped'}]);
   assert.equal((await handle({key,body:{consultar:true}}))[1].code,'local-test');
-  await handle({key,body:purchase});
+  await handle({key,body:{...purchase,landingSkus:{3:'changed-on-retry'}}});
+  assert.deepEqual(files.get('vendas/'+receipt.numero+'/pedido').tiktokCatalog,snapshot);
   assert.equal(requests.length,1);
   assert.equal(requests[0].amount,215.8);
   assert.deepEqual(requests[0].products,[{id:'drift-3',name:'Triciclo Eletrico Drift 350w com Bluetooth e LEDs — Spider',quantity:2,price:107.9}]);

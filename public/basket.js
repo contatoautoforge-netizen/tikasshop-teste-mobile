@@ -25,3 +25,18 @@ function readCart() {
       /^\d+$/.test(id) && products[id] && Number.isSafeInteger(count) && count > 0));
   } catch { return {}; }
 }
+
+// Keep quantities and their provenance in one localStorage write. Older carts
+// contain only numeric keys and readCart deliberately ignores the metadata key.
+function cartLandingSkus() {
+  try { return JSON.parse(localStorage.getItem(storageKey))?._landingSkus || {}; }
+  catch { return {}; }
+}
+
+function writeCart(items, landingSkus) {
+  const kept = Object.fromEntries(Object.keys(items)
+    .filter(id => tiktokCatalog.candidate(landingSkus[id]))
+    .map(id => [id, landingSkus[id]]));
+  const stored = Object.keys(kept).length ? {...items, _landingSkus:kept} : items;
+  try { localStorage.setItem(storageKey, JSON.stringify(stored)); } catch {}
+}
