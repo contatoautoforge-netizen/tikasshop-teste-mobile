@@ -1,0 +1,26 @@
+.offer-deadline {
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 28px;
+  text-align: center;
+}
+.offer-deadline[hidden] { display: none; }
+.offer-deadline-track {
+  display: flex;
+  width: 200%;
+  animation: offer-deadline-scroll 9s linear infinite;
+}
+.offer-deadline-track span {
+  flex: 0 0 50%;
+  white-space: nowrap;
+}
+@keyframes offer-deadline-scroll {
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .offer-deadline-track { animation: none; }
+}

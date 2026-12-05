@@ -107,6 +107,15 @@ function renderStore(offer, script) {
   $('<meta name="description">').attr('content', offer.description[0][1]).appendTo('head');
   $('#checkout-destination').attr('href', offer.route + '/checkout');
   $('header button span.truncate').text(offer.searchLabel ?? 'triciclo elétrico drift');
+  if (offer.id === 'drift-v1') {
+    const message = 'A oferta encerra hoje às 00:00';
+    const banner = $('<div class="offer-deadline" hidden data-ends-at="2026-12-06T00:00:00-03:00">');
+    const track = $('<div class="offer-deadline-track">').appendTo(banner);
+    $('<span>').text(message).appendTo(track);
+    $('<span aria-hidden="true">').text(message).appendTo(track);
+    $('#gallery').parent().before(banner);
+    $('head').append('<link rel="stylesheet" href="/offer-deadline.css"><script defer src="/offer-deadline.js"></script>');
+  }
   $('.info-title h1').text(offer.title);
   $('#store-profile h2, #template-protection h2').text(offer.store);
   $('#store-profile').prepend($('<span class="store-monogram" aria-hidden="true">').text(offer.monogram));
