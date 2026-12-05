@@ -100,17 +100,6 @@ function renderReviews($, offer) {
   }
 }
 
-function renderDeadline($, offer) {
-  if (offer.id !== 'drift-v1') return;
-  const banner = $('<div class="offer-deadline" hidden data-ends-at="2026-12-06T00:00:00-03:00">');
-  const track = $('<div class="offer-deadline-track">').appendTo(banner);
-  const item = $('<span class="offer-deadline-item">')
-    .append($('<strong>').text('Black Friday'), ' A oferta encerra hoje às 00:00');
-  track.append(item, item.clone().attr('aria-hidden', 'true'));
-  $('header').first().after(banner);
-  $('head').append('<link rel="stylesheet" href="/offer-deadline.css"><script defer src="/offer-deadline.js"></script>');
-}
-
 function renderStore(offer, script) {
   const $ = template('index.html', script, offer);
   const price = offer.price.toLocaleString('pt-BR', {style:'currency', currency:'BRL'});
@@ -118,7 +107,6 @@ function renderStore(offer, script) {
   $('<meta name="description">').attr('content', offer.description[0][1]).appendTo('head');
   $('#checkout-destination').attr('href', offer.route + '/checkout');
   $('header button span.truncate').text(offer.searchLabel ?? 'triciclo elétrico drift');
-  renderDeadline($, offer);
   $('.info-title h1').text(offer.title);
   $('#store-profile h2, #template-protection h2').text(offer.store);
   $('#store-profile').prepend($('<span class="store-monogram" aria-hidden="true">').text(offer.monogram));
@@ -127,9 +115,6 @@ function renderStore(offer, script) {
   const percentOff = Math.round(100 * (1 - offer.price / offer.was));
   $('.bf-offer').attr('aria-label', 'Black Friday. De ' + original + ' por ' + price + ' no Pix. Ver ofertas.');
   $('.bf-discount').text('-' + percentOff + '%');
-  if (offer.id === 'drift-v1') {
-    $('.bf-dates, .selection-promo span').text('12 de nov – 5 de dezembro');
-  }
   $('.bf-original, .selection-heading s').text(original);
   $('.bf-price > span').not('.bf-discount').html('R$ <strong>' + Math.trunc(offer.price) + '</strong>,' + offer.price.toFixed(2).split('.')[1]);
   $('#pix-price, [data-selection-price]').text(price);
@@ -202,7 +187,6 @@ function renderStore(offer, script) {
 
 function renderCheckout(offer, script) {
   const $ = template('checkout.html', script, offer);
-  renderDeadline($, offer);
   $('title').text('Resumo do pedido · ' + offer.store);
   $('.billing-header p').text(offer.store + ' · pagamento por Pix');
   $('a[href="/index.html"]').attr('href',offer.route);
