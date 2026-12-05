@@ -5,6 +5,8 @@ foreach ($sub in @('api','backend','public')) { New-Item -Force -ItemType Direct
 Copy-Item "$PSScriptRoot/public/*" "$Destino/public/"
 Copy-Item "$PSScriptRoot/pedido.mjs" "$Destino/api/pedido.mjs"
 Copy-Item "$PSScriptRoot/vendas.mjs" "$Destino/api/vendas.mjs"
+Copy-Item "$PSScriptRoot/dialog-pedidos.mjs" "$Destino/api/dialog-pedidos.mjs"
+Copy-Item "$raiz/backend/dialog.mjs","$raiz/backend/dialog-orders.mjs" "$Destino/backend/"
 Copy-Item "$PSScriptRoot/pagou-webhook.mjs" "$Destino/api/pagou-webhook.mjs"
 Copy-Item "$PSScriptRoot/pixnerva-webhook.mjs" "$Destino/api/pixnerva-webhook.mjs"
 Copy-Item "$PSScriptRoot/fruitfy-webhook.mjs" "$Destino/api/fruitfy-webhook.mjs"
