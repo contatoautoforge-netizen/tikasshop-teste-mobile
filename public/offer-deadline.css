@@ -8,13 +8,17 @@
 .bf-shop-badge {
   display: block;
   flex: none;
-  width: 72px;
-  height: 18px;
-  object-fit: cover;
+  box-sizing: border-box;
+  width: 84px;
+  height: 21px;
+  padding: 2px 4px;
+  background: #000;
+  object-fit: contain;
   border-radius: 3px;
 }
 @media (max-width: 360px) {
-  .bf-shop-badge { width: 60px; height: 16px; }
+  .bf-shop-badge { width: 70px; height: 18px; padding: 2px 3px; }
+  .bf-offer { padding-inline: 6px; }
 }
 .offer-deadline {
   overflow: hidden;
