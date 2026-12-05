@@ -34,6 +34,20 @@ const tiktokCatalog = (() => {
     return pathSku && pathSku !== forwarded ? null : forwarded;
   }
 
+  function linkEvidence(values, referrer) {
+    const referrerSku = visitCandidate([], referrer);
+    const querySku = values.length === 1 ? candidate(values[0]) : null;
+    const sku = visitCandidate(values, referrer);
+    let referrerOrigin = null;
+    try {
+      const url = new URL(referrer);
+      if (['https:', 'http:'].includes(url.protocol)) referrerOrigin = url.origin;
+    } catch { /* Referrer is optional. */ }
+    const source = values.length ? (sku ? 'query' : 'invalid_or_conflicting_query')
+      : referrerSku ? 'referrer_path' : 'no_sku';
+    return {source, querySku, referrerSku, referrerOrigin};
+  }
+
   function orderContents(offer, items, candidates, registry = verified) {
     return items.map(({id}) => {
       const incoming = candidates && typeof candidates === 'object' && !Array.isArray(candidates)
@@ -44,7 +58,7 @@ const tiktokCatalog = (() => {
     });
   }
 
-  return {catalogId, candidate, visitCandidate, resolve, orderContents};
+  return {catalogId, candidate, visitCandidate, linkEvidence, resolve, orderContents};
 })();
 
 if (typeof module !== 'undefined') module.exports = tiktokCatalog;

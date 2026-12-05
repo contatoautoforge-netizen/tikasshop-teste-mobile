@@ -13,6 +13,7 @@ const source = name => readFileSync(new URL('../public/' + name, import.meta.url
 const sample = 'GPHWW30';
 const visitCode = source('tiktok-landing.js') + '\ntiktokLandingSku';
 const shop = source('shop.js');
+const evidenceStubs={landingLinkEvidence:{source:'query'},recordCartObservation(){},linkObservation(){}};
 const selectionSkuCode = shop.slice(shop.indexOf('function selectedLandingSku('), shop.indexOf('let quantity'));
 const trackingCode = selectionSkuCode + shop.slice(shop.indexOf('function trackProducts('), shop.indexOf('function renderCoupon('));
 const finishCode = shop.slice(shop.indexOf('function finishSelection('), shop.indexOf('function renderCartDiscounts('));
@@ -29,7 +30,10 @@ test('checkout reaberto mantém os itens e SKUs da mesma seleção',()=>{
       draftKey:'local',productCoupon:'cupom',shippingCoupon:'frete',visitAttribution:{}};
     return JSON.parse(JSON.stringify(runInNewContext(source('basket.js')+init+'\ninitialDraft()',context)));
   }
+  const previousEvidence={2:{entries:[{source:'referrer_path'}],omitted:0}};
+  saved.cartEvidence=previousEvidence;cart._cartEvidence={3:{entries:[{source:'query'}],omitted:0}};
   const current=open(saved);
+  assert.deepEqual(current.cartEvidence,cart._cartEvidence);
   assert.deepEqual(current.items,{3:2});
   assert.deepEqual(current.landingSkus,{3:'sku-atual'});
   assert.deepEqual(current.attribution,saved.attribution);
@@ -38,6 +42,7 @@ test('checkout reaberto mantém os itens e SKUs da mesma seleção',()=>{
   for(const frozen of [open({...saved,attempted:true}),open({...saved,receipt:{status:'paid'}}),open(saved,true)]) {
     assert.deepEqual(frozen.items,saved.items);
     assert.deepEqual(frozen.landingSkus,saved.landingSkus);
+    assert.deepEqual(frozen.cartEvidence,previousEvidence);
   }
 });
 
@@ -83,7 +88,7 @@ test('cada oferta emite um AddToCart por clique com o SKU da própria visita',()
   for (const catalog of [trike,luggage,shoes]) {
     const sku='KDXQH77';
     runInNewContext(trackingCode+finishCode+'\nfinishSelection(false);',{
-      catalog,selectedColor:0,products:[{name:catalog.title}],tiktokCatalog:mapping,tiktokLandingSku:sku,
+      ...evidenceStubs,catalog,selectedColor:0,products:[{name:catalog.title}],tiktokCatalog:mapping,tiktokLandingSku:sku,
       selectedItem:()=>0,quantity:1,changeCart(){},notify(){},closeDialog(){},
       window:{ttq:{track:(event,payload)=>calls.push([event,payload.contents[0].content_id])}}});
   }
@@ -103,7 +108,7 @@ for (const catalog of [luggage,trike,shoes]) {
     const product=catalog.skus?.[0] || catalog.variants[0];
     const products=[{name:catalog.title+' — Cor: '+product.name}];
     runInNewContext(trackingCode+finishCode+'\nfinishSelection(false);',{
-      catalog,selectedColor:0,products,tiktokCatalog:mapping,tiktokLandingSku:sample,
+      ...evidenceStubs,catalog,selectedColor:0,products,tiktokCatalog:mapping,tiktokLandingSku:sample,
       selectedItem:()=>0,quantity:2,changeCart(){},notify(){},closeDialog(){},
       window:{ttq:{track:(...args)=>calls.push(args)}}});
     assert.equal(calls.length,1);
@@ -124,3 +129,41 @@ for (const catalog of [luggage,trike,shoes]) {
     assert.deepEqual(utmPayload(after,1000),before);
   });
 }
+
+test('origem e envio ficam vinculados a cada adição, inclusive ao comprar direto',()=>{
+  const data=new Map(),session=new Map(),calls=[];
+  const localStorage={getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)};
+  const sessionStorage={getItem:k=>session.get(k),setItem:(k,v)=>session.set(k,v)};
+  function add(url,referrer,id,{buy=false,sdk=true,fail=false}={}) {
+    const location=new URL(url);
+    location.assign=()=>{};
+    const context={catalog:trike,tiktokCatalog:mapping,localStorage,sessionStorage,location,URL,
+      entrySkuValues:location.searchParams.getAll('sku'),document:{referrer},performance:{getEntriesByType:()=>[]},
+      history:{state:{},replaceState(){}},quantity:1,selectedColor:id,selectedItem:()=>id,updateBadge(){},
+      notify(){},closeDialog(){},crypto:{randomUUID:()=>'test-draft'},one:()=>({href:'https://shop.invalid/triciculo-infantil/checkout'}),
+      productCoupon:'discount',checkoutAttribution:()=>[],couponDiscount:()=>0,window:sdk?{ttq:{track(name,payload){
+        if(fail)throw Error('test');calls.push([name,payload.contents[0].content_id]);
+      }}}:{}};
+    const slice=(a,b)=>shop.slice(shop.indexOf(a),shop.indexOf(b));
+    runInNewContext([source('tiktok-landing.js'),source('basket.js'),selectionSkuCode,
+      slice('function trackProducts','function renderCoupon'),slice('function changeCart','function notify'),
+      slice('function enterCheckout','function renderCartDiscounts'),'let cart=readCart();finishSelection('+buy+');'].join('\n'),context);
+  }
+  const root='https://shop.invalid/triciculo-infantil';
+  add(root+'?sku=SKU0001&utm_source=privado','https://ads.example/path?private=1',0);
+  add(root,'https://arvonatalina.com.br/SKU0002?ttclid=privado',2);
+  add(root,'',3,{sdk:false});add(root,'',4,{fail:true});
+  const cart=JSON.parse(data.get('drift-cart-v1'));
+  assert.deepEqual(cart._landingSkus,{'0':'SKU0001','2':'SKU0002'});
+  const records=Object.values(cart._cartEvidence).map(a=>a.entries[0]);
+  assert.deepEqual(records.map(x=>[x.source,x.contentId,x.dispatch]),[
+    ['query','SKU0001','sdk_called'],['referrer_path','SKU0002','sdk_called'],
+    ['no_sku','drift-3','sdk_unavailable'],['no_sku','drift-4','sdk_error']]);
+  assert.equal(records[0].pagePath,'/triciculo-infantil');
+  assert.equal(records[0].referrerOrigin,'https://ads.example');
+  assert.ok(!JSON.stringify(records).includes('privado'));
+  add(root+'?sku=SKU0003','',0,{buy:true});
+  const direct=JSON.parse(session.get('drift-venda-pix:test-draft')).cartEvidence[0].entries[0];
+  assert.equal(direct.dispatch,'direct_checkout');assert.equal(direct.querySku,'SKU0003');assert.equal(direct.contentId,null);
+  assert.deepEqual(calls.map(c=>c[0]),['AddToCart','AddToCart','InitiateCheckout']);
+});

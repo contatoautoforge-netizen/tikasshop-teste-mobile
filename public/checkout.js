@@ -44,6 +44,9 @@ function initialDraft() {
     landingSkus:activeCart?.landingSkus ?? saved.landingSkus ?? (direct && !saved.attempted && !saved.receipt
       ? {[id]:tiktokCatalog.visitCandidate(params.getAll('sku'),document.referrer)}
       : {}),
+    cartEvidence:activeCart?.cartEvidence ?? saved.cartEvidence ?? (direct && !saved.attempted && !saved.receipt && !saved.items && !saved.landingSkus && selected[id]
+      ? {[id]:{entries:[linkObservation(tiktokCatalog.linkEvidence(params.getAll('sku'),document.referrer),qty,'direct_checkout')],omitted:0}}
+      : {}),
     coupon:saved.receipt || saved.attempted || params.has('revisao') ? saved.coupon === true : couponIsActive(),
     shippingCoupon:saved.receipt || saved.attempted || params.has('revisao') ? saved.shippingCoupon === true : shippingCouponIsActive(),
     shipping:[0,1,2].includes(saved.shipping) ? saved.shipping : 2,
@@ -395,6 +398,7 @@ async function place(){
     const payload={catalog:catalog.id,items:draft.submittedItems,shipping:draft.shipping,payment:'pix',installments:1,expectedTotal:totals().total,address:deliveryAddress,note};
     payload.attribution=draft.attribution;
     payload.landingSkus=draft.landingSkus;
+    payload.cartEvidence=Object.fromEntries(Object.keys(draft.submittedItems).filter(id=>draft.cartEvidence[id]).map(id=>[id,draft.cartEvidence[id]]));
     if (draft.coupon) payload.coupon = productCoupon;
     if (draft.shippingCoupon) payload.shippingCoupon = shippingCoupon;
     const {response,result}=await orderRequest(payload);
@@ -492,7 +496,7 @@ $('#pix-retry').onclick=()=>{
   url.searchParams.set('revisao','1');
   sessionStorage.setItem(catalog.prefix+'-venda-pix:'+id,JSON.stringify({
     items:retry.items,shipping:retry.shipping,coupon:retry.coupon,shippingCoupon:retry.shippingCoupon,
-    requestKey:retry.key,attribution:draft.attribution,landingSkus:draft.landingSkus
+    requestKey:retry.key,attribution:draft.attribution,landingSkus:draft.landingSkus,cartEvidence:draft.cartEvidence
   }));
   location.assign(url);
 };

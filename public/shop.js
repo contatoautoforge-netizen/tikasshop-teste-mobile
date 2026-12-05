@@ -22,8 +22,11 @@ let toastTimer;
 let cart = readCart();
 function trackProducts(eventName, contents, valueCents) {
   try {
-    window.ttq?.track(eventName, {content_type:'product', contents, currency:'BRL', value:valueCents / 100});
-  } catch { /* Tracking must not interrupt a purchase. */ }
+    const pixel = window.ttq;
+    if (!pixel) return 'sdk_unavailable';
+    pixel.track(eventName, {content_type:'product', contents, currency:'BRL', value:valueCents / 100});
+    return 'sdk_called';
+  } catch { return 'sdk_error'; }
 }
 function trackingItem(id, count) {
   return {content_id:catalog.prefix + '-' + id, content_name:products[id].name, quantity:count, price:catalog.price};
@@ -74,7 +77,9 @@ function updateBadge() {
 }
 function changeCart(id, delta, landingSku) {
   if (!products[id]) return;
-  const landingSkus = cartLandingSkus();
+  const snapshot = readCartSnapshot();
+  if (!snapshot.unavailable) cart = snapshot.items;
+  const landingSkus = snapshot.landingSkus;
   if (landingSku !== undefined) {
     // A single commercial line may combine two visits. Use the verified
     // variant default if the contributing visits disagree.
@@ -83,7 +88,7 @@ function changeCart(id, delta, landingSku) {
   const count = (cart[id] || 0) + delta;
   if (count > 0) cart[id] = count;
   else delete cart[id];
-  writeCart(cart, landingSkus);
+  writeCart(cart, landingSkus, snapshot.cartEvidence);
   updateBadge();
 }
 
@@ -206,7 +211,10 @@ function enterCheckout(direct) {
   const landingSkus = direct ? {[selectedItem()]:selectedLandingSku()} : cartLandingSkus();
   try {
     const key = catalog.prefix + '-venda-pix:' + destination.searchParams.get('draft');
-    sessionStorage.setItem(key, JSON.stringify({landingSkus}));
+    const cartEvidence = direct ? {[selectedItem()]:{entries:[
+      linkObservation(landingLinkEvidence, quantity, 'direct_checkout')
+    ], omitted:0}} : readCartSnapshot().cartEvidence;
+    sessionStorage.setItem(key, JSON.stringify({landingSkus,cartEvidence}));
   } catch {}
   const subtotal = entries.reduce((sum, [, count]) => sum + count * Math.round(catalog.price * 100), 0);
   trackProducts('InitiateCheckout', entries.map(([id,count]) => trackingItem(id,count)), subtotal - couponDiscount(subtotal,couponIsActive()));
@@ -226,7 +234,8 @@ function finishSelection(buy) {
   const content = trackingItem(item,quantity);
   const sku = tiktokCatalog.resolve(catalog.id, item, landingSku);
   if (sku) content.content_id = sku;
-  trackProducts('AddToCart', [content], quantity * Math.round(catalog.price * 100));
+  const dispatch = trackProducts('AddToCart', [content], quantity * Math.round(catalog.price * 100));
+  recordCartObservation(item, linkObservation(landingLinkEvidence, quantity, dispatch, content.content_id));
   notify('Produto adicionado! Clique no carrinho para finalizar sua compra', true);
 }
 
