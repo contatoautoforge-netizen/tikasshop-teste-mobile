@@ -127,6 +127,9 @@ function renderStore(offer, script) {
   const percentOff = Math.round(100 * (1 - offer.price / offer.was));
   $('.bf-offer').attr('aria-label', 'Black Friday. De ' + original + ' por ' + price + ' no Pix. Ver ofertas.');
   $('.bf-discount').text('-' + percentOff + '%');
+  if (offer.id === 'drift-v1') {
+    $('.bf-dates, .selection-promo span').text('12 de nov – 5 de dezembro');
+  }
   $('.bf-original, .selection-heading s').text(original);
   $('.bf-price > span').not('.bf-discount').html('R$ <strong>' + Math.trunc(offer.price) + '</strong>,' + offer.price.toFixed(2).split('.')[1]);
   $('#pix-price, [data-selection-price]').text(price);
