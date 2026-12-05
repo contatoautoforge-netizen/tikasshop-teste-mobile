@@ -3,8 +3,6 @@
 const tiktokCatalog = (() => {
   const catalogId = '7714281130576414472';
   const verified = Object.freeze({});
-  // These Abo listings have digital-product details. Keep the click for attribution only.
-  const conflictingListings = new Set(['KDXQH77', 'GPHWW30']);
 
   function candidate(value) {
     return typeof value === 'string' && value.length > 0 && value.length <= 128 &&
@@ -16,7 +14,7 @@ const tiktokCatalog = (() => {
     const skus = Object.hasOwn(registry, offer) && Object.hasOwn(registry[offer], line)
       ? registry[offer][line] : [];
     if (skus.length) return skus.includes(sku) ? sku : skus[0];
-    if (!sku || conflictingListings.has(sku.toUpperCase())) return null;
+    if (!sku) return null;
     // A known variant SKU must never migrate to another line.
     const belongsElsewhere = Object.values(registry).some(lines =>
       Object.values(lines).some(ids => ids.includes(sku)));

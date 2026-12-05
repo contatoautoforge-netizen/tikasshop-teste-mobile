@@ -67,8 +67,8 @@ test('caminho original, parâmetro encaminhado e referências incompletas',()=>{
 });
 
 test('o SKU precisa pertencer à linha comprada mesmo quando vem do pedido',()=>{
-  assert.equal(mapping.resolve(trike.id,'0',sample),null);
-  assert.equal(mapping.resolve(trike.id,'0','KDXQH77'),null);
+  assert.equal(mapping.resolve(trike.id,'0',sample),sample);
+  assert.equal(mapping.resolve(trike.id,'0','KDXQH77'),'KDXQH77');
   assert.equal(mapping.resolve(trike.id,'0','abc-123'),'abc-123');
   assert.equal(mapping.resolve(trike.id,'0','fixture-purple-ad',registry),'fixture-purple-ad');
   assert.equal(mapping.resolve(trike.id,'1','fixture-purple-ad',registry),'fixture-yellow');
@@ -81,13 +81,13 @@ test('o SKU precisa pertencer à linha comprada mesmo quando vem do pedido',()=>
 test('cada oferta emite um AddToCart por clique com o SKU da própria visita',()=>{
   const calls=[];
   for (const catalog of [trike,luggage,shoes]) {
-    const sku='teste-'+catalog.prefix;
+    const sku='KDXQH77';
     runInNewContext(trackingCode+finishCode+'\nfinishSelection(false);',{
       catalog,selectedColor:0,products:[{name:catalog.title}],tiktokCatalog:mapping,tiktokLandingSku:sku,
       selectedItem:()=>0,quantity:1,changeCart(){},notify(){},closeDialog(){},
       window:{ttq:{track:(event,payload)=>calls.push([event,payload.contents[0].content_id])}}});
   }
-  assert.deepEqual(calls,[trike,luggage,shoes].map(c=>['AddToCart','teste-'+c.prefix]));
+  assert.deepEqual(calls,[trike,luggage,shoes].map(c=>['AddToCart','KDXQH77']));
 });
 
 test('trocar o modelo do tênis não leva o SKU da página inicial para outro modelo',()=>{
@@ -110,7 +110,7 @@ for (const catalog of [luggage,trike,shoes]) {
     const [[event,params]]=calls;
     assert.equal(event,'AddToCart');
     assert.deepEqual(JSON.parse(JSON.stringify(params)),{content_type:'product',contents:[{
-      content_id:catalog.prefix+'-0',content_name:products[0].name,quantity:2,price:catalog.price}],currency:'BRL',value:catalog.price*2});
+      content_id:sample,content_name:products[0].name,quantity:2,price:catalog.price}],currency:'BRL',value:catalog.price*2});
     const body={catalog:catalog.id,items:{0:2},payment:'pix',installments:1,shipping:2};
     const attribution={utm_source:'local',utm_content:'local::click-local::'};
     const totals=quote(body);
@@ -120,7 +120,7 @@ for (const catalog of [luggage,trike,shoes]) {
       lines:mapping.orderContents(catalog.id,totals.items,{'0':sample})};
     const after=JSON.parse(JSON.stringify(record));
     assert.equal(after.tiktokCatalog.lines[0].landingSku,sample);
-    assert.equal(after.tiktokCatalog.lines[0].status,'unmapped');
+    assert.equal(after.tiktokCatalog.lines[0].contentId,sample);
     assert.deepEqual(utmPayload(after,1000),before);
   });
 }
