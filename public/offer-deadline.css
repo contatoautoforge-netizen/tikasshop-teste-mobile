@@ -16,6 +16,7 @@
   object-fit: contain;
   border-radius: 3px;
 }
+.selection-promo .bf-shop-badge { background: transparent; }
 @media (max-width: 360px) {
   .bf-shop-badge { width: 70px; height: 18px; padding: 2px 3px; }
   .bf-offer { padding-inline: 6px; }
