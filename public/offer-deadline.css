@@ -11,16 +11,36 @@
 .offer-deadline[hidden] { display: none; }
 .offer-deadline-track {
   display: flex;
-  width: 200%;
-  animation: offer-deadline-scroll 9s linear infinite;
+  width: max-content;
+  min-width: 200%;
+  animation: offer-deadline-scroll 11s linear infinite;
 }
-.offer-deadline-track span {
-  flex: 0 0 50%;
+.offer-deadline-item {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-inline: 10px;
   white-space: nowrap;
+}
+.offer-deadline-item strong {
+  padding: 2px 6px;
+  background: linear-gradient(115deg, #ff5085 30%, #ff9bb9 49%, #ff5085 68%);
+  color: #17020a;
+  border-radius: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  font-style: italic;
+  line-height: 14px;
+  letter-spacing: .04em;
+  text-transform: uppercase;
 }
 @keyframes offer-deadline-scroll {
   to { transform: translateX(-50%); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .offer-deadline-track { animation: none; }
+  .offer-deadline-track { animation: none; width: 100%; min-width: 0; }
+  .offer-deadline-item { flex-wrap: wrap; white-space: normal; }
+  .offer-deadline-item[aria-hidden] { display: none; }
 }
