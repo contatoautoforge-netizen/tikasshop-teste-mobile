@@ -38,9 +38,7 @@ renderCoupon();
 window.addEventListener('pageshow', renderCoupon);
 
 function updateDeliveryEstimate() {
-  const format = new Intl.DateTimeFormat('pt-BR', {weekday:'short', day:'numeric', month:'short'});
-  const label = days => format.format(businessDaysFromToday(days)).replace(/\.$/, '');
-  one('#delivery-estimate').textContent = 'Receba até ' + label(3) + ' – ' + label(standardShipping.days);
+  one('#delivery-estimate').textContent = deliveryEstimate(standardShipping);
 }
 
 updateDeliveryEstimate();

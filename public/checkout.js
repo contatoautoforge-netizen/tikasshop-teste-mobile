@@ -82,11 +82,9 @@ function totals() {
 function textAt(name,text,root=document) { valueNode(name,root).textContent = text; }
 
 function updateCheckoutEstimates() {
-  const method = shippingMethods[draft.shipping];
   for (const button of $$('[data-action="shipping"]')) {
     textAt('delivery-date', deliveryEstimate(shippingMethods[Number(button.dataset.index)]), button);
   }
-  textAt('delivery-label', deliveryEstimate(method) + ' · ' + method.name);
 }
 
 function render() {
@@ -126,7 +124,6 @@ function render() {
   textAt('shop-count',catalog.store);
   textAt('footer-count','Total '+label);
   textAt('button-note',shipping-freightDiscount ? 'Oferta exclusiva no Pix' : 'Oferta exclusiva no Pix · Frete grátis');
-  textAt('old-fee',freightDiscount ? brl(shipping) : '');
   for (const [name,amount] of Object.entries({original,shipping,discount,coupon,freightDiscount,savings,total,netShipping:shipping-freightDiscount,netProduct:subtotal-coupon})) {
     for (const node of $$('[data-value="'+name+'"]')) node.textContent = brl(amount);
   }
@@ -427,7 +424,7 @@ document.addEventListener('click',event=>{
       }
       break;
     case 'terms':
-      sheet('Termos de uso e venda','<p>Ao fazer o pedido, a loja registra os produtos e o endereço e solicita o Pix ao provedor Pix pelo valor apresentado. A confirmação do pagamento é feita pelo gateway. O prazo de entrega é estimado em dias úteis.</p>');break;
+      sheet('Termos de uso e venda','<p>Ao fazer o pedido, a loja registra os produtos e o endereço e solicita o Pix ao provedor Pix pelo valor apresentado. A confirmação do pagamento é feita pelo gateway. O Correio grátis tem prazo de até 14 dias corridos. As demais opções usam dias úteis.</p>');break;
     case 'privacy':
       sheet('Política de privacidade','<p>A Malas de Viagem Brasil registra os itens, a nota e os dados de entrega para atender o pedido. Nome, e-mail, telefone e CPF são enviados ao provedor Pix para emitir o Pix. Apenas o CEP é enviado ao ViaCEP. O CPF não é guardado no navegador nem no registro de entrega da loja.</p><p>A loja envia à UTMify nome, e-mail, número, itens, valor e situação do pedido, além dos parâmetros do anúncio, para identificar quais campanhas geram vendas.</p>');break;
     case 'note':{
