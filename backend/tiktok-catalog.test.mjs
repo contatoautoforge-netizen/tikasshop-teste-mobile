@@ -18,6 +18,29 @@ const trackingCode = selectionSkuCode + shop.slice(shop.indexOf('function trackP
 const finishCode = shop.slice(shop.indexOf('function finishSelection('), shop.indexOf('function renderCartDiscounts('));
 const registry = {[trike.id]:{'0':['fixture-purple','fixture-purple-ad'],'1':['fixture-yellow']}};
 
+test('checkout reaberto mantém os itens e SKUs da mesma seleção',()=>{
+  const checkout=source('checkout.js');
+  const init=checkout.slice(checkout.indexOf('function positive('),checkout.indexOf('const draft = initialDraft()'));
+  const saved={items:{2:1},landingSkus:{2:'sku-antigo'},requestKey:'local',attribution:{utm_campaign:'original'}};
+  const cart={3:2,_landingSkus:{2:'removido',3:'sku-atual'}};
+  function open(snapshot, direct=false, values=cart) {
+    const context={catalog:trike,params:new URLSearchParams('draft=local'),direct,
+      localStorage:{getItem:()=>JSON.stringify(values)},sessionStorage:{getItem:()=>JSON.stringify(snapshot)},
+      draftKey:'local',productCoupon:'cupom',shippingCoupon:'frete',visitAttribution:{}};
+    return JSON.parse(JSON.stringify(runInNewContext(source('basket.js')+init+'\ninitialDraft()',context)));
+  }
+  const current=open(saved);
+  assert.deepEqual(current.items,{3:2});
+  assert.deepEqual(current.landingSkus,{3:'sku-atual'});
+  assert.deepEqual(current.attribution,saved.attribution);
+  assert.equal(current.requestKey,saved.requestKey);
+  assert.deepEqual(open(saved,false,{2:1}).landingSkus,{});
+  for(const frozen of [open({...saved,attempted:true}),open({...saved,receipt:{status:'paid'}}),open(saved,true)]) {
+    assert.deepEqual(frozen.items,saved.items);
+    assert.deepEqual(frozen.landingSkus,saved.landingSkus);
+  }
+});
+
 test('entrada por aba, recarga, URL ambígua, rota e visita nova',() => {
   const history = {state:{other:true},replaceState(state){this.state=state}};
   function land(entrySkuValues,pathname,type,tab=history) {

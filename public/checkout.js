@@ -36,13 +36,14 @@ function initialDraft() {
   const selected = params.has('item') && params.get('catalog') === catalog.id && Number.isInteger(id) && id >= 0 && products[id] && positive(qty) ? {[id]:qty} : {};
   let saved = {};
   try { saved = JSON.parse(sessionStorage.getItem(draftKey)) || {}; } catch {}
-  const entries = direct || saved.receipt ? saved.items || selected : readCart();
+  const activeCart = !direct && !saved.attempted && !saved.receipt ? readCartSnapshot() : null;
+  const entries = activeCart?.items ?? saved.items ?? selected;
   return {
     items:Object.fromEntries(Object.entries(entries).filter(([key,n]) => /^\d+$/.test(key) && products[key] && positive(n))),
     attribution:saved.attribution || visitAttribution,
-    landingSkus:saved.landingSkus || (direct
+    landingSkus:activeCart?.landingSkus ?? saved.landingSkus ?? (direct && !saved.attempted && !saved.receipt
       ? {[id]:tiktokCatalog.visitCandidate(params.getAll('sku'),document.referrer)}
-      : cartLandingSkus()),
+      : {}),
     coupon:saved.receipt || saved.attempted || params.has('revisao') ? saved.coupon === true : couponIsActive(),
     shippingCoupon:saved.receipt || saved.attempted || params.has('revisao') ? saved.shippingCoupon === true : shippingCouponIsActive(),
     shipping:[0,1,2].includes(saved.shipping) ? saved.shipping : 2,
@@ -58,12 +59,12 @@ function save() {
   try { sessionStorage.setItem(draftKey,JSON.stringify(draft)); } catch {}
 }
 function updateLine(id, count) {
-  if (!products[id]) return;
-  if (!direct) draft.items = readCart();
+  if (!products[id] || draft.attempted || draft.receipt) return;
+  if (!direct) Object.assign(draft,readCartSnapshot());
   if (positive(count)) draft.items[id] = count;
   else if (count <= 0) delete draft.items[id];
   if (!direct) {
-    writeCart(draft.items,cartLandingSkus());
+    writeCart(draft.items,draft.landingSkus);
   }
   save();
   render();
@@ -452,14 +453,14 @@ document.addEventListener('click',event=>{
   }
 });
 window.addEventListener('storage',event=>{
-  if(!direct && event.key===storageKey){
-    draft.items=readCart();
-    if(!draft.attempted && !draft.receipt) draft.landingSkus=cartLandingSkus();
+  if(!direct && !draft.attempted && !draft.receipt && (event.key===storageKey || event.key===null)){
+    Object.assign(draft,readCartSnapshot());
     render();
   }
 });
 window.addEventListener('pageshow', () => {
   if (!draft.receipt && !draft.attempted && !params.has('revisao')) {
+    if (!direct) Object.assign(draft,readCartSnapshot());
     draft.coupon = couponIsActive();
     draft.shippingCoupon = shippingCouponIsActive();
   }

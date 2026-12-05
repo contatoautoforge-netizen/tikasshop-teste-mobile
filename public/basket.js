@@ -18,19 +18,28 @@ function couponIsActive() {
 }
 
 
-function readCart() {
+function readCartSnapshot() {
   try {
     const values = JSON.parse(localStorage.getItem(storageKey) || '{}');
-    return Object.fromEntries(Object.entries(values).filter(([id, count]) =>
+    const items = Object.fromEntries(Object.entries(values).filter(([id, count]) =>
       /^\d+$/.test(id) && products[id] && Number.isSafeInteger(count) && count > 0));
-  } catch { return {}; }
+    const landingSkus = {};
+    for (const id of Object.keys(items)) {
+      const sku = values._landingSkus?.[id];
+      if (typeof sku === 'string') landingSkus[id] = sku;
+    }
+    return {items, landingSkus};
+  } catch { return {items:{}, landingSkus:{}}; }
+}
+
+function readCart() {
+  return readCartSnapshot().items;
 }
 
 // Keep quantities and their provenance in one localStorage write. Older carts
 // contain only numeric keys and readCart deliberately ignores the metadata key.
 function cartLandingSkus() {
-  try { return JSON.parse(localStorage.getItem(storageKey))?._landingSkus || {}; }
-  catch { return {}; }
+  return readCartSnapshot().landingSkus;
 }
 
 function writeCart(items, landingSkus) {
