@@ -2,7 +2,7 @@
 import {createHash} from 'node:crypto';
 
 const [provider, reference] = process.argv.slice(2);
-if (!['kirvus','pagou','pixnerva','codefy'].includes(provider) || process.env.PIX_PROVIDER !== provider)
+if (!['kirvus','pagou','pixnerva','codefy','fruitfy'].includes(provider) || process.env.PIX_PROVIDER !== provider)
   throw Error('O seletor de produção diverge do gateway solicitado.');
 
 for (const key of ['KIRVUS_PUBLIC_KEY','KIRVUS_SECRET_KEY','PAGOU_API_SECRET',
@@ -10,7 +10,12 @@ for (const key of ['KIRVUS_PUBLIC_KEY','KIRVUS_SECRET_KEY','PAGOU_API_SECRET',
   if (!process.env[key]) throw Error('Configuração ausente: '+key);
 }
 
-if(provider==='codefy'){
+if(provider==='fruitfy'){
+  const {makeFruitfy,fruitfyConfig}=await import('./fruitfy.mjs');
+  const fruitfy=makeFruitfy(fruitfyConfig(process.env));
+  if(!fruitfy)throw Error('Configuração Fruitfy incompleta.');
+  await fruitfy.verifyAccount();
+} else if(provider==='codefy'){
   await import('./verificar-codefy.mjs');
 } else if(provider==='pixnerva'){
   await import('./verificar-piloto-pixnerva.mjs');

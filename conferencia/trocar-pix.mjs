@@ -2,8 +2,8 @@
 import {setTimeout as delay} from 'node:timers/promises';
 
 const provider = process.argv[2];
-const providers=['pagou','kirvus','pixnerva','codefy'];
-if (!providers.includes(provider)) throw Error('Uso: node conferencia/trocar-pix.mjs pagou|kirvus|pixnerva|codefy');
+const providers=['pagou','kirvus','pixnerva','codefy','fruitfy'];
+if (!providers.includes(provider)) throw Error('Uso: node conferencia/trocar-pix.mjs pagou|kirvus|pixnerva|codefy|fruitfy');
 const project = 'prj_yEs5jzgf0BiZgTLH0audkIg3AHV5';
 const name = 'kaio-conferencia-pix';
 const alias = name+'.vercel.app';
@@ -40,6 +40,8 @@ if (original===provider) {
   const listing = await api('/v6/deployments/'+current.id+'/files');
   const src = listing.find(entry=>entry.name==='src' && entry.type==='directory');
   const files = manifest(src ? src.children : listing);
+  if(provider==='fruitfy' && !['api/fruitfy-webhook.mjs','backend/fruitfy.mjs'].every(path=>files.some(entry=>entry.file===path)))
+    throw Error('A integração Fruitfy ainda não está instalada neste backend.');
   if(provider==='codefy' && !['api/codefy-webhook.mjs','backend/codefy.mjs','backend/verificar-codefy.mjs'].every(path=>files.some(entry=>entry.file===path)))
     throw Error('A integração Codefy ainda não está instalada neste backend.');
   for (const file of ['api/vendas.mjs','api/pagou-webhook.mjs','backend/verificar-gateway.mjs','backend/pagou.mjs','backend/kirvuspay.mjs','backend/utmify.mjs','vercel.json'])
