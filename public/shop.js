@@ -11,6 +11,10 @@ function selectedItem() {
   if (!catalog.skus) return selectedColor;
   return catalog.variants[selectedColor]?.skuBySize[selectedSize] ?? null;
 }
+function selectedLandingSku() {
+  if (catalog.skus && catalog.variants[selectedColor]?.model !== catalog.variants[0].model) return null;
+  return tiktokLandingSku;
+}
 let quantity = 1;
 let lastFocus;
 let toastTimer;
@@ -199,7 +203,7 @@ function enterCheckout(direct) {
     destination.searchParams.set('qty', quantity);
   }
   const entries = direct ? [[selectedItem(), quantity]] : Object.entries(cart);
-  const landingSkus = direct ? {[selectedItem()]:tiktokLandingSku} : cartLandingSkus();
+  const landingSkus = direct ? {[selectedItem()]:selectedLandingSku()} : cartLandingSkus();
   try {
     const key = catalog.prefix + '-venda-pix:' + destination.searchParams.get('draft');
     sessionStorage.setItem(key, JSON.stringify({landingSkus}));
@@ -217,9 +221,10 @@ function finishSelection(buy) {
     enterCheckout(true);
     return;
   }
-  changeCart(item, quantity, tiktokLandingSku);
+  const landingSku = selectedLandingSku();
+  changeCart(item, quantity, landingSku);
   const content = trackingItem(item,quantity);
-  const sku = tiktokCatalog.resolve(catalog.id, item, tiktokLandingSku);
+  const sku = tiktokCatalog.resolve(catalog.id, item, landingSku);
   if (sku) content.content_id = sku;
   trackProducts('AddToCart', [content], quantity * Math.round(catalog.price * 100));
   notify('Produto adicionado! Clique no carrinho para finalizar sua compra', true);

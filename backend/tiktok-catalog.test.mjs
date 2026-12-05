@@ -13,7 +13,8 @@ const source = name => readFileSync(new URL('../public/' + name, import.meta.url
 const sample = 'GPHWW30';
 const visitCode = source('tiktok-landing.js') + '\ntiktokLandingSku';
 const shop = source('shop.js');
-const trackingCode = shop.slice(shop.indexOf('function trackProducts('), shop.indexOf('function renderCoupon('));
+const selectionSkuCode = shop.slice(shop.indexOf('function selectedLandingSku('), shop.indexOf('let quantity'));
+const trackingCode = selectionSkuCode + shop.slice(shop.indexOf('function trackProducts('), shop.indexOf('function renderCoupon('));
 const finishCode = shop.slice(shop.indexOf('function finishSelection('), shop.indexOf('function renderCartDiscounts('));
 const registry = {[trike.id]:{'0':['fixture-purple','fixture-purple-ad'],'1':['fixture-yellow']}};
 
@@ -44,6 +45,8 @@ test('caminho original, parâmetro encaminhado e referências incompletas',()=>{
 
 test('o SKU precisa pertencer à linha comprada mesmo quando vem do pedido',()=>{
   assert.equal(mapping.resolve(trike.id,'0',sample),null);
+  assert.equal(mapping.resolve(trike.id,'0','KDXQH77'),null);
+  assert.equal(mapping.resolve(trike.id,'0','abc-123'),'abc-123');
   assert.equal(mapping.resolve(trike.id,'0','fixture-purple-ad',registry),'fixture-purple-ad');
   assert.equal(mapping.resolve(trike.id,'1','fixture-purple-ad',registry),'fixture-yellow');
   assert.equal(mapping.resolve(shoes.id,'0','fixture-purple-ad',registry),null);
@@ -52,13 +55,32 @@ test('o SKU precisa pertencer à linha comprada mesmo quando vem do pedido',()=>
   assert.equal(mapping.orderContents(trike.id,[{id:'0'}],sample)[0].landingSku,undefined);
 });
 
+test('cada oferta emite um AddToCart por clique com o SKU da própria visita',()=>{
+  const calls=[];
+  for (const catalog of [trike,luggage,shoes]) {
+    const sku='teste-'+catalog.prefix;
+    runInNewContext(trackingCode+finishCode+'\nfinishSelection(false);',{
+      catalog,selectedColor:0,products:[{name:catalog.title}],tiktokCatalog:mapping,tiktokLandingSku:sku,
+      selectedItem:()=>0,quantity:1,changeCart(){},notify(){},closeDialog(){},
+      window:{ttq:{track:(event,payload)=>calls.push([event,payload.contents[0].content_id])}}});
+  }
+  assert.deepEqual(calls,[trike,luggage,shoes].map(c=>['AddToCart','teste-'+c.prefix]));
+});
+
+test('trocar o modelo do tênis não leva o SKU da página inicial para outro modelo',()=>{
+  const selectedColor=shoes.variants.findIndex(v=>v.model!==shoes.variants[0].model);
+  assert.ok(selectedColor>0);
+  assert.equal(runInNewContext(selectionSkuCode+'\nselectedLandingSku()',
+    {catalog:shoes,selectedColor,tiktokLandingSku:'teste-corre'}),null);
+});
+
 for (const catalog of [luggage,trike,shoes]) {
   test(catalog.id + ': um AddToCart, preço e contrato comercial preservados',()=>{
     const calls=[];
     const product=catalog.skus?.[0] || catalog.variants[0];
     const products=[{name:catalog.title+' — Cor: '+product.name}];
     runInNewContext(trackingCode+finishCode+'\nfinishSelection(false);',{
-      catalog,products,tiktokCatalog:mapping,tiktokLandingSku:sample,
+      catalog,selectedColor:0,products,tiktokCatalog:mapping,tiktokLandingSku:sample,
       selectedItem:()=>0,quantity:2,changeCart(){},notify(){},closeDialog(){},
       window:{ttq:{track:(...args)=>calls.push(args)}}});
     assert.equal(calls.length,1);

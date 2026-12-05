@@ -252,7 +252,7 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     const order={numero,provider,...(provider==='pixnerva'?{environment:'production'}:{}),...(pilot?{pilot:'drift-1'}:{}),
       externalRef:numero,createdAt:new Date().toISOString(),quote:totals,shippingAddress,note:body.note,fingerprint,
       attribution:trackingParameters(body.attribution)};
-    order.tiktokCatalog = {id:tiktokCatalog.catalogId, offer:body.catalog,
+    order.tiktokCatalog = {id:tiktokCatalog.catalogId, offer:body.catalog, utmifyProductIds:true,
       lines:tiktokCatalog.orderContents(body.catalog, totals.items, body.landingSkus)};
     if(prior || !await saveOnce(base+'pedido',order)){
       const saved=prior || await read(base+'pedido');
