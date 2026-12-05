@@ -6,8 +6,13 @@ import {makeCodefy} from './codefy.mjs';
 
 const buyer={nome:'Cliente de Teste',email:'teste@example.invalid',telefone:'11912345678',cpf:'52998224725',cep:'01001000',
   endereco:'Rua Teste',numero:'1',bairro:'Centro',cidade:'São Paulo',estado:'SP'};
-for(const [catalog,expectedTotal,route] of [['canada-v1',10700,'/'],['drift-v1',10790,'/triciculo-infantil'],['olympikus-corre-veloz-v1',9990,'/olympikus-corre-4-veloz']]){
-  test('Codefy: emissão, recuperação e webhook após trocar de gateway — '+catalog,async()=>{
+for(const [catalog,expectedTotal,route,items,shoeDescription] of [
+  ['canada-v1',10700,'/',{0:1}],
+  ['drift-v1',10790,'/triciculo-infantil',{0:1}],
+  ['olympikus-corre-veloz-v1',9990,'/olympikus-corre-4-veloz',{4:1},'Tenis esportivo — Corre 4 — Branco · BR 38'],
+  ['olympikus-corre-veloz-v1',29970,'/olympikus-corre-4-veloz',{4:2,373:1},'Tenis esportivo — Corre 4 — Branco · BR 38; Veloz 4 — Bege · BR 35']
+]){
+  test('Codefy: emissão, recuperação e webhook — '+catalog+' '+expectedTotal,async()=>{
     const records=new Map(),events=[],requests=[];
     const key=randomUUID(),id=randomUUID();
     let state='pending',unknown=true;
@@ -31,7 +36,7 @@ for(const [catalog,expectedTotal,route] of [['canada-v1',10700,'/'],['drift-v1',
       publishOrder:async e=>events.push(e),issue:()=>assert.fail('Não emitir nova cobrança na Kirvus')};
     const handle=salesHandler({...config,newProvider:'codefy'});
     const after=salesHandler({...config,newProvider:'kirvus'});
-    const body={catalog,items:{0:1},payment:'pix',installments:1,shipping:2,address:buyer,note:'',expectedTotal,
+    const body={catalog,items,payment:'pix',installments:1,shipping:2,address:buyer,note:'',expectedTotal,
       attribution:{utm_source:'origem',utm_campaign:'campanha',sck:'atribuicao'}};
     if(catalog!=='canada-v1')unknown=false;
     const [http,created]=await handle({key,body});
@@ -39,6 +44,12 @@ for(const [catalog,expectedTotal,route] of [['canada-v1',10700,'/'],['drift-v1',
     assert.equal(created.status,unknown?'processing':'pending');
     assert.equal((await after({key,body}))[1].code,'000201TESTE');
     assert.equal(requests.length,1);
+    const order=records.get('vendas/'+numero+'/pedido').value;
+    assert.equal(requests[0].description,shoeDescription ?? order.quote.product);
+    if(shoeDescription){
+      assert.match(order.quote.product,/Olympikus/);
+      assert.match(events[0].products[0].name,/Olympikus/);
+    }
     const hook=(url=callback,overrides={})=>codefy.webhook(new Request(url,{method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({id,external_id:numero,status:'paid',amount:expectedTotal/100,...overrides})}),after);
     const bad=new URL(callback);bad.searchParams.set('token','a'.repeat(64));

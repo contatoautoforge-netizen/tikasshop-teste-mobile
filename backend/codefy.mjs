@@ -42,7 +42,7 @@ export function makeCodefy({publicKey,secretKey,callbackUrl,signingKey,fetcher=f
       const trackingParameters=Object.fromEntries(['utm_source','utm_medium','utm_campaign','utm_content','utm_term','sck']
         .filter(key=>attribution?.[key]).map(key=>[key,attribution[key]]));
       const {transaction}=await request('/gateway/pix/receive',{amount:intent.totalCents/100,external_id:intent.identifier,
-        description:intent.quote.product,origin_url:originUrl,callbackUrl:url.href,trackingParameters,
+        description:intent.description,origin_url:originUrl,callbackUrl:url.href,trackingParameters,
         customer:{name:buyer.nome,cpf:buyer.cpf,email:buyer.email,phone:buyer.telefone}});
       const verified=verify(transaction,intent.identifier,intent.totalCents);
       if(!verified || verified.state!=='pending')throw Error('Consultar transação original Codefy.');
