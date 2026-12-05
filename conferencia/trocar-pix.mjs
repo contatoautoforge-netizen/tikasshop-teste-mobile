@@ -2,7 +2,8 @@
 import {setTimeout as delay} from 'node:timers/promises';
 
 const provider = process.argv[2];
-if (!['pagou','kirvus','pixnerva'].includes(provider)) throw Error('Uso: node conferencia/trocar-pix.mjs pagou|kirvus|pixnerva');
+const providers=['pagou','kirvus','pixnerva','codefy'];
+if (!providers.includes(provider)) throw Error('Uso: node conferencia/trocar-pix.mjs pagou|kirvus|pixnerva|codefy');
 const project = 'prj_yEs5jzgf0BiZgTLH0audkIg3AHV5';
 const name = 'kaio-conferencia-pix';
 const alias = name+'.vercel.app';
@@ -11,7 +12,7 @@ const checkout = 'https://ofertashop-kitmalas.vercel.app/api/pedidos';
 async function liveProvider() {
   const res = await fetch(checkout,{method:'HEAD',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
   const active = res.headers.get('x-pix-provider');
-  if (!res.ok || !['pagou','kirvus','pixnerva'].includes(active)) throw Error('O checkout não confirmou o gateway ativo.');
+  if (!res.ok || !providers.includes(active)) throw Error('O checkout não confirmou o gateway ativo.');
   return active;
 }
 async function api(path, method='GET', body) {
@@ -39,6 +40,8 @@ if (original===provider) {
   const listing = await api('/v6/deployments/'+current.id+'/files');
   const src = listing.find(entry=>entry.name==='src' && entry.type==='directory');
   const files = manifest(src ? src.children : listing);
+  if(provider==='codefy' && !['api/codefy-webhook.mjs','backend/codefy.mjs','backend/verificar-codefy.mjs'].every(path=>files.some(entry=>entry.file===path)))
+    throw Error('A integração Codefy ainda não está instalada neste backend.');
   for (const file of ['api/vendas.mjs','api/pagou-webhook.mjs','backend/verificar-gateway.mjs','backend/pagou.mjs','backend/kirvuspay.mjs','backend/utmify.mjs','vercel.json'])
     if (!files.some(entry=>entry.file===file)) throw Error('Arquivo ausente na implantação: '+file);
   const vars = await api('/v10/projects/'+project+'/env');

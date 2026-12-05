@@ -5,12 +5,16 @@ import {salesHandler} from '../backend/vendas.mjs';
 import {makePagou,pagouNotification} from '../backend/pagou.mjs';
 import {postUtmOrder} from '../backend/utmify.mjs';
 import {makePixnerva,nervaWebhook} from '../backend/pixnerva.mjs';
+import {makeCodefy} from '../backend/codefy.mjs';
 const apiBase='https://app.kirvuspay.com.br/api/v1';
 const callbackBase='https://kaio-conferencia-pix.vercel.app/api/vendas';
 const publicKey=process.env.KIRVUS_PUBLIC_KEY,secretKey=process.env.KIRVUS_SECRET_KEY;
 const newProvider=process.env.PIX_PROVIDER || 'kirvus';
 const production=process.env.VERCEL_ENV==='production';
 const signing=process.env.PIXNERVA_WEBHOOK_SECRET;
+const codefy=production && process.env.CODEFY_PUBLIC_KEY && process.env.CODEFY_SECRET_KEY && secretKey
+  ? makeCodefy({publicKey:process.env.CODEFY_PUBLIC_KEY,secretKey:process.env.CODEFY_SECRET_KEY,signingKey:secretKey,
+    callbackUrl:'https://kaio-conferencia-pix.vercel.app/api/codefy-webhook'}) : undefined;
 const pixnerva=production && process.env.PIXNERVA_API_KEY && signing
   ? makePixnerva({key:process.env.PIXNERVA_API_KEY}) : undefined;
 async function readVersion(path) {
@@ -24,6 +28,7 @@ async function writeVersion(path,value,etag){
 }
 const handle=salesHandler({
   newProvider,
+  codefy,
   pixnerva,
   pagou:makePagou({token:process.env.PAGOU_API_SECRET,
     environment:process.env.VERCEL_ENV==='production' ? 'production' : 'sandbox',
@@ -60,6 +65,9 @@ const handle=salesHandler({
 export function receivePagou(request){
   return pagouNotification(request,handle,process.env.PAGOU_WEBHOOK_TOKEN);
 }
+export function receiveCodefy(request){
+  return codefy ? codefy.webhook(request,handle) : new Response(null,{status:503});
+}
 export function receivePixnerva(request){
   if(!pixnerva)return new Response(null,{status:503});
   const attempt=randomUUID();
@@ -71,7 +79,7 @@ export function receivePixnerva(request){
 export default async function handler(req,res){
   res.setHeader('Cache-Control','private, no-store');
   if(req.method==='HEAD'){
-    const configured=publicKey && secretKey && (newProvider==='kirvus' || (newProvider==='pixnerva' && pixnerva) ||
+    const configured=publicKey && secretKey && (newProvider==='kirvus' || (newProvider==='codefy' && codefy) || (newProvider==='pixnerva' && pixnerva) ||
       (newProvider==='pagou' && process.env.PAGOU_API_SECRET && process.env.PAGOU_WEBHOOK_TOKEN));
     if(configured)res.setHeader('X-Pix-Provider',newProvider);
     return res.status(configured?200:503).end();
