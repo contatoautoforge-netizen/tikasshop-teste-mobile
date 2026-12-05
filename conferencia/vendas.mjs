@@ -92,7 +92,11 @@ export default async function handler(req,res){
   }
   if(req.method!=='POST')return res.status(405).json({error:'Use POST.'});
   if(!req.headers['content-type']?.startsWith('application/json'))return res.status(415).json({});
-  if(!req.body || typeof req.body!=='object' || Array.isArray(req.body) || JSON.stringify(req.body).length>20000)return res.status(400).json({});
+  if(!req.body || typeof req.body!=='object' || Array.isArray(req.body))return res.status(400).json({});
+  const {cartEvidence,...original}=req.body;
+  if(JSON.stringify(original).length>20000)return res.status(400).json({});
+  // Discard oversized optional diagnostics. The established checkout payload has its original limit.
+  if(cartEvidence!==undefined && JSON.stringify(cartEvidence).length>3000000)delete req.body.cartEvidence;
   if(!publicKey || !secretKey)return res.status(503).json({error:'Pix temporariamente indisponível.'});
   try{
     const [status,reply]=await handle({key:req.headers['idempotency-key'],body:req.body,callback:req.query.pedido,signature:req.query.assinatura});

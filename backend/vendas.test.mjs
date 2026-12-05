@@ -231,3 +231,40 @@ test('Pix de R$ 107,00: confirmações simultâneas em instâncias diferentes pu
   assert.equal((await second(callback))[0],200);
   assert.equal(files.get(receipt),true);
 });
+
+test('auditoria do carrinho é imutável e o recibo reflete somente o envio pago aceito',async()=>{
+  for(const failAudit of [false,true]){
+    const files=new Map(),sent=[],key=randomUUID(),id=randomUUID(),token=randomUUID();let callback;
+    const handle=salesHandler({...versionedStore(files),secret:'local',callbackBase:'https://local.invalid',
+      read:async p=>files.get(p),insert:async(p,v)=>{
+        if(files.has(p) || (failAudit && p.endsWith('/auditoria/purchase-utmify')))throw Error('storage');
+        files.set(p,v);
+      },
+      issue:async(intent,buyer,url)=>{callback=new URL(url);return {transactionId:id,code:'local',
+        totalCents:intent.totalCents,webhookTokenHash:createHash('sha256').update(token).digest('hex')};},
+      publishOrder:async p=>sent.push(p)});
+    const line={source:'query',querySku:'SKU0001',referrerOrigin:'https://ads.example',pageOrigin:'https://shop.example',
+      pagePath:'/triciculo-infantil',at:123,dispatch:'sdk_called',quantity:1,contentId:'SKU0001'};
+    const orderBody={...body,catalog:'drift-v1',items:{0:1,2:1},shipping:2,expectedTotal:21580,
+      landingSkus:{0:'SKU0001'},attribution:{utm_source:'original'},cartEvidence:{
+        0:{entries:[line]},2:{entries:[{...line,source:'no_sku',querySku:null,contentId:'drift-2',
+          referrerOrigin:'https://bad.invalid/?personal=1',pagePath:'/personal'}]}}};
+    const [,order]=await handle({key,body:orderBody}),base='vendas/'+order.numero+'/';
+    const lines=files.get(base+'pedido').tiktokCatalog.lines;
+    assert.deepEqual(lines.map(l=>[l.purchaseProductId,l.cartEvidence.entries[0].addToCartContentId]),
+      [['SKU0001','SKU0001'],['drift-2','drift-2']]);
+    assert.equal(lines[1].cartEvidence.entries[0].referrerOrigin,null);assert.equal(lines[1].cartEvidence.entries[0].pagePath,null);
+    assert.equal(files.has(base+'auditoria/purchase-utmify'),false);
+    await handle({key,body:{...orderBody,cartEvidence:{},landingSkus:{0:'OUTRO'}}});
+    assert.deepEqual(files.get(base+'pedido').tiktokCatalog.lines,lines);
+    const event={callback:callback.searchParams.get('pedido'),signature:callback.searchParams.get('assinatura'),body:{
+      token,event:'TRANSACTION_PAID',transaction:{id,identifier:order.numero,currency:'BRL',paymentMethod:'PIX',amount:215.80}}};
+    assert.equal((await handle(event))[0],200);assert.equal((await handle(event))[0],200);
+    assert.equal(files.get(base+'utm-pago'),true);
+    assert.deepEqual(sent.map(p=>p.status),['waiting_payment','paid']);
+    assert.deepEqual(sent[1].products.map(p=>p.id),['SKU0001','drift-2']);assert.equal(sent[1].trackingParameters.utm_source,'original');
+    const receipt=files.get(base+'auditoria/purchase-utmify');
+    if(failAudit)assert.equal(receipt,undefined);
+    else assert.deepEqual(receipt.items,[{lineId:'0',productId:'SKU0001',quantity:1},{lineId:'2',productId:'drift-2',quantity:1}]);
+  }
+});

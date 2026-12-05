@@ -1,3 +1,4 @@
+import {recordCartEvidence} from './cart-evidence.mjs';
 import {FruitfyError} from './fruitfy.mjs';
 import {NervaError} from './pixnerva.mjs';
 import {CodefyError} from './codefy.mjs';
@@ -69,13 +70,27 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
     // Claim before sending. A unique owner gives each lease its own Blob ETag.
     const lease={owner:randomUUID(),expiresAt:Date.now()+120_000};
     const owned=await writeVersion(path,lease,prior?.etag);
+    let payload;
     try {
-      await publishOrder(utmPayload(order,paidAt));
+      payload=utmPayload(order,paidAt);
+      await publishOrder(payload);
     } catch(error) {
       await writeVersion(path,{expiresAt:0},owned);
       throw error;
     }
     await writeVersion(path,true,owned);
+    if(paidAt && order.tiktokCatalog?.lines?.some(line=>line.cartEvidence)){
+      // The existing delivery receipt is final before this optional audit write.
+      try {
+        await saveOnce('vendas/'+order.numero+'/auditoria/purchase-utmify',{
+          acceptedAt:new Date().toISOString(), orderId:payload.orderId, status:payload.status,
+          totalCents:payload.commission.totalPriceInCents, currency:payload.commission.currency,
+          items:payload.products.map((product,index)=>({
+            lineId:order.quote.items[index].id, productId:product.id, quantity:product.quantity
+          }))
+        });
+      } catch {console.warn('Registro de auditoria UTMify indisponível',order.numero);}
+    }
     return true;
   }
   async function syncTracking(base,order) {
@@ -310,6 +325,10 @@ export function salesHandler({read,insert,readVersion,writeVersion,issue,lookup,
       attribution:trackingParameters(body.attribution)};
     order.tiktokCatalog = {id:tiktokCatalog.catalogId, offer:body.catalog, utmifyProductIds:true,
       lines:tiktokCatalog.orderContents(body.catalog, totals.items, body.landingSkus)};
+    if(!prior && body.cartEvidence && typeof body.cartEvidence==='object' && !Array.isArray(body.cartEvidence)){
+      const offer=[canada,drift,shoes].find(entry=>entry.id===body.catalog);
+      recordCartEvidence(order,body.cartEvidence,offer.route,utmPayload(order,null).products);
+    }
     if(prior || !await saveOnce(base+'pedido',order)){
       const saved=prior || await read(base+'pedido');
       if(saved.fingerprint!==fingerprint)return [409,{error:'Este pedido já foi enviado com outra seleção. Reabra o pedido original.'}];
