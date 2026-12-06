@@ -1,5 +1,5 @@
 (() => {
-  const endsAt = Date.parse('2026-12-06T00:00:00-03:00');
+  const endsAt = Date.parse('2026-12-07T00:00:00-03:00');
   const header = document.querySelector('header');
   if (!header || Date.now() >= endsAt) return;
   const banner = document.createElement('div');
